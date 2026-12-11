@@ -3,7 +3,9 @@ import { BottomNav } from './components/BottomNav'
 import { applyAccent, cachedAccent, toAccentId, type AccentId } from './theme'
 import { isConfigured, supabase, type Household, type Member } from './supabase'
 import { tabOf, useRoute } from './route'
-import { useFamilyData } from './useFamilyData'
+import { useFamilyData, type FamilyData } from './useFamilyData'
+import { useShopping } from './useShopping'
+import { Vorrat } from './screens/Vorrat'
 import { Waehlen } from './screens/Waehlen'
 import { Rezepte } from './screens/Rezepte'
 import { RezeptDetail } from './screens/RezeptDetail'
@@ -74,7 +76,21 @@ type Ready = Extract<ReturnType<typeof useSession>['state'], { status: 'ready' }
 function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<ReturnType<typeof useSession>, 'setMembers' | 'setHousehold'>) {
   const route = useRoute()
   const { me, members, household } = state
-  const data = useFamilyData(household.id)
+  const raw = useFamilyData(household.id)
+  const shop = useShopping(household.id)
+  // Nach Rezept-Änderungen die Einkaufsliste neu abgleichen
+  const data: FamilyData = {
+    ...raw,
+    saveRecipe: async (d) => {
+      const id = await raw.saveRecipe(d)
+      shop.sync()
+      return id
+    },
+    deleteRecipe: async (id) => {
+      await raw.deleteRecipe(id)
+      shop.sync()
+    },
+  }
 
   async function updateMe(patch: Partial<Pick<Member, 'accent' | 'theme'>>) {
     setMembers((ms) => ms.map((m) => (m.user_id === me.user_id ? { ...m, ...patch } : m)))
@@ -87,13 +103,14 @@ function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<Retur
   async function updateHousehold(patch: Partial<Household>) {
     setHousehold({ ...household, ...patch })
     await supabase.from('households').update(patch).eq('id', household.id)
+    shop.sync()
   }
 
   return (
     <div className="app">
       <main className="screen">
         {data.error && <p className="error small" role="alert">Sync-Problem: {data.error}</p>}
-        {route.name === 'heute' && <Heute name={me.display_name} data={data} />}
+        {route.name === 'heute' && <Heute name={me.display_name} data={data} openItems={shop.items?.filter((i) => !i.done).length ?? null} />}
         {route.name === 'kalender' && <Kalender data={data} />}
         {route.name === 'woche' && <Woche data={data} day={route.day} />}
         {route.name === 'waehlen' && <Waehlen data={data} household={household} day={route.day} />}
@@ -101,7 +118,8 @@ function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<Retur
         {route.name === 'rezept' && <RezeptDetail data={data} id={route.id} />}
         {route.name === 'rezept-bearbeiten' && route.id && !data.recipes && <p className="muted">Lade …</p>}
         {route.name === 'rezept-bearbeiten' && (!route.id || data.recipes) && <RezeptEditor key={route.id ?? 'neu'} data={data} household={household} id={route.id} day={route.day} />}
-        {route.name === 'einkauf' && <Einkauf />}
+        {route.name === 'einkauf' && <Einkauf shop={shop} household={household} />}
+        {route.name === 'vorrat' && <Vorrat shop={shop} />}
         {route.name === 'einstellungen' && (
           <Einstellungen
             theme={me.theme}

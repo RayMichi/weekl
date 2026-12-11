@@ -28,6 +28,7 @@ export type Household = {
   no_wheat: boolean
   low_sugar: boolean
   default_servings: number
+  shopping_days: number
 }
 
 /** Fehlermeldungen aus der Datenbank etwas freundlicher machen. */

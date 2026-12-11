@@ -3,6 +3,7 @@ import type { Tab } from './components/BottomNav'
 
 export type Route =
   | { name: 'heute' | 'kalender' | 'einkauf' | 'einstellungen' }
+  | { name: 'vorrat' }
   | { name: 'woche'; day?: string }
   | { name: 'waehlen'; day: string }
   | { name: 'rezepte' }
@@ -25,6 +26,8 @@ export function parse(hash: string): Route {
       break
     case 'rezepte':
       return { name: 'rezepte' }
+    case 'vorrat':
+      return { name: 'vorrat' }
     case 'rezept':
       if (parts[1] === 'neu') return { name: 'rezept-bearbeiten', id: null, day: q.get('tag') ?? undefined }
       if (parts[1] && parts[2] === 'bearbeiten') return { name: 'rezept-bearbeiten', id: parts[1] }
@@ -35,6 +38,7 @@ export function parse(hash: string): Route {
 
 export function tabOf(r: Route): Tab {
   if (r.name === 'waehlen' || r.name === 'rezepte' || r.name === 'rezept' || r.name === 'rezept-bearbeiten') return 'woche'
+  if (r.name === 'vorrat') return 'einkauf'
   return r.name
 }
 

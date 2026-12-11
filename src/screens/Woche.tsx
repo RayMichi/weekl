@@ -71,7 +71,7 @@ export function Woche({ data, day }: { data: FamilyData; day?: string }) {
               ))}
               {recipe.recipe_ingredients.length > 8 && <span className="chip">+{recipe.recipe_ingredients.length - 8}</span>}
             </div>
-            <p className="muted small">Ab Phase 4 landen die Zutaten automatisch auf der Einkaufsliste.</p>
+            <a className="link small" href="#/einkauf">Zutaten stehen auf der Einkaufsliste →</a>
           </>
         ) : (
           <>

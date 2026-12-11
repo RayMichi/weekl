@@ -19,4 +19,4 @@ npm run preview  # Build lokal ansehen
 
 ## Stand
 
-Phase 3 von 7 (siehe Bauplan): Rezepte (30 vegetarische Startrezepte), Wochenplan mit Vorschlägen und Favoriten, Darkmode, Ernährungs-Einstellungen. Davor: Login per E-Mail + Passwort, Familie anlegen oder per Einladungscode beitreten, Akzentfarbe pro Person live über alle Geräte synchronisiert. Rezepte und Einkaufsliste folgen ab Phase 3.
+Phase 4 von 7 (siehe Bauplan): automatische Einkaufsliste aus dem Wochenplan (zusammengerechnet, auf Portionen umgerechnet, Vorrat, Qualitätsregeln). Davor: Rezepte (30 vegetarische Startrezepte), Wochenplan mit Vorschlägen und Favoriten, Darkmode, Ernährungs-Einstellungen. Davor: Login per E-Mail + Passwort, Familie anlegen oder per Einladungscode beitreten, Akzentfarbe pro Person live über alle Geräte synchronisiert. Rezepte und Einkaufsliste folgen ab Phase 3.

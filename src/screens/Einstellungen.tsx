@@ -9,8 +9,8 @@ type DietKey = 'vegetarian' | 'prefer_bio' | 'no_wheat' | 'low_sugar'
 const DIET: { key: DietKey; label: string; hint: string }[] = [
   { key: 'vegetarian', label: 'Vegetarisch', hint: 'Nur vegetarische und vegane Rezepte vorschlagen' },
   { key: 'prefer_bio', label: 'Bio bevorzugen', hint: 'Zutaten standardmäßig als Bio markieren' },
-  { key: 'no_wheat', label: 'Kein Weizenmehl', hint: 'Ab Phase 4: Weizen wird auf der Liste ersetzt' },
-  { key: 'low_sugar', label: 'Wenig Zucker', hint: 'Ab Phase 4: ungesüßte Varianten bevorzugen' },
+  { key: 'no_wheat', label: 'Kein Weizenmehl', hint: 'Weizen wird auf der Einkaufsliste durch Dinkel ersetzt' },
+  { key: 'low_sugar', label: 'Wenig Zucker', hint: 'Ungesüßte Varianten auf der Einkaufsliste' },
 ]
 
 function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
@@ -124,6 +124,17 @@ export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, h
           </div>
         ))}
         <div className="settings-row">
+          <span className="stack-2">
+            <span className="strong">Einkaufsliste für</span>
+            <span className="muted tiny">So viele Tage ab heute werden eingeplant</span>
+          </span>
+          <span className="stepper">
+            <button type="button" aria-label="Weniger Tage" onClick={() => onHousehold({ shopping_days: Math.max(1, household.shopping_days - 1) })}>−</button>
+            <span className="strong">{household.shopping_days} T.</span>
+            <button type="button" aria-label="Mehr Tage" onClick={() => onHousehold({ shopping_days: Math.min(14, household.shopping_days + 1) })}>+</button>
+          </span>
+        </div>
+        <div className="settings-row">
           <span className="strong">Standard-Portionen</span>
           <span className="stepper">
             <button type="button" aria-label="Weniger Portionen" onClick={() => onHousehold({ default_servings: Math.max(1, household.default_servings - 1) })}>−</button>
@@ -135,14 +146,13 @@ export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, h
 
       <section className="card settings" aria-labelledby="later">
         <h2 id="later" className="section-label">KOMMT NOCH</h2>
-        <div className="settings-row"><span>Automatische Einkaufsliste</span><span className="muted small">Phase 4</span></div>
         <div className="settings-row"><span>Rezept-Import per Link</span><span className="muted small">Phase 5</span></div>
         <div className="settings-row"><span>KI-Hilfe</span><span className="muted small">Phase 6</span></div>
         <div className="settings-row"><span>Kalender und Erinnerungen</span><span className="muted small">Phase 7</span></div>
       </section>
 
       <button type="button" className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>Abmelden</button>
-      <p className="muted small center">Weekl · Version 0.3</p>
+      <p className="muted small center">Weekl · Version 0.4</p>
     </>
   )
 }

@@ -3,7 +3,7 @@ import { MONTHS, WEEKDAYS, addDays, dayKey, greeting, isoWeek } from '../dates'
 import { recipeMeta } from '../recipeMeta'
 import type { FamilyData } from '../useFamilyData'
 
-export function Heute({ name, data }: { name: string; data: FamilyData }) {
+export function Heute({ name, data, openItems }: { name: string; data: FamilyData; openItems: number | null }) {
   const now = useToday()
   const tomorrow = addDays(now, 1)
   const find = (d: Date) => {
@@ -58,8 +58,8 @@ export function Heute({ name, data }: { name: string; data: FamilyData }) {
       <div className="grid-2">
         <a className="card tile" href="#/einkauf">
           <span className="muted small strong">Einkaufsliste</span>
-          <span className="tile-big">–</span>
-          <span className="link small">ab Phase 4 →</span>
+          <span className="tile-big">{openItems === null ? '…' : `${openItems} offen`}</span>
+          <span className="link small">Zur Liste →</span>
         </a>
         <a className="card tile" href={`#/woche/${dayKey(tomorrow)}`}>
           <span className="muted small strong">Morgen, {WEEKDAYS[tomorrow.getDay()]}</span>
