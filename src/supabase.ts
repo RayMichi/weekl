@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 
 // Beides ist öffentlich (landet ohnehin im App-Code). Geheime Schlüssel gehören NIE hier hinein.
 const URL = import.meta.env.VITE_SUPABASE_URL ?? 'https://nkglauolmhbzkuyssker.supabase.co'
-const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''
+const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_t8rnFUsDHZ_QwXo_9YdsFw_CwwAlxhx'
 
 export const isConfigured = KEY.length > 0
 
