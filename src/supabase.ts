@@ -24,7 +24,10 @@ export type Household = { id: string; name: string }
 /** Fehlermeldungen aus der Datenbank etwas freundlicher machen. */
 export function niceError(e: unknown): string {
   const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e)
-  if (/Token has expired|invalid/i.test(msg)) return 'Der Code ist falsch oder abgelaufen.'
+  if (/Invalid login credentials/i.test(msg)) return 'E-Mail oder Passwort stimmt nicht.'
+  if (/Email not confirmed/i.test(msg)) return 'Bitte bestätige zuerst deine E-Mail über den Link in der Mail.'
+  if (/already registered/i.test(msg)) return 'Für diese E-Mail gibt es schon ein Konto. Melde dich an.'
+  if (/Password should be/i.test(msg)) return 'Das Passwort ist zu kurz.'
   if (/rate limit/i.test(msg)) return 'Zu viele Versuche. Bitte warte kurz.'
   return msg
 }
