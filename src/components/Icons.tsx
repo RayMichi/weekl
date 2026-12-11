@@ -39,3 +39,26 @@ export const PlusIcon = ({ size = 20, strokeWidth = 2.2 }: P) => (
 export const BowlIcon = ({ size = 20, strokeWidth = 1.8 }: P) => (
   <svg {...base(size, strokeWidth)}><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-1.5 1-2 1-3.5M12 7c0-1.5 1-2 1-3.5M16 7c0-1.5 1-2 1-3.5" /></svg>
 )
+export const HeartIcon = ({ size = 20, filled = false }: P & { filled?: boolean }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round" aria-hidden>
+    <path d="M12 20.5s-7.2-4.5-9.4-9.2A5.4 5.4 0 0 1 12 6.4a5.4 5.4 0 0 1 9.4 4.9c-2.2 4.7-9.4 9.2-9.4 9.2z" />
+  </svg>
+)
+export const SearchIcon = ({ size = 18, strokeWidth = 2 }: P) => (
+  <svg {...base(size, strokeWidth)}><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></svg>
+)
+export const SparkleIcon = ({ size = 18, strokeWidth = 2 }: P) => (
+  <svg {...base(size, strokeWidth)}><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>
+)
+export const CloseIcon = ({ size = 20, strokeWidth = 2 }: P) => (
+  <svg {...base(size, strokeWidth)}><path d="M6 6l12 12M18 6L6 18" /></svg>
+)
+export const ClockIcon = ({ size = 16, strokeWidth = 2 }: P) => (
+  <svg {...base(size, strokeWidth)}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+)
+export const TrashIcon = ({ size = 18, strokeWidth = 1.8 }: P) => (
+  <svg {...base(size, strokeWidth)}><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" /></svg>
+)
+export const BookIcon = ({ size = 18, strokeWidth = 1.8 }: P) => (
+  <svg {...base(size, strokeWidth)}><path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h10.5" /></svg>
+)

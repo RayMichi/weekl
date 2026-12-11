@@ -1,7 +1,13 @@
-import { useEffect, useState } from 'react'
-import { BottomNav, type Tab } from './components/BottomNav'
+import { useEffect } from 'react'
+import { BottomNav } from './components/BottomNav'
 import { applyAccent, cachedAccent, toAccentId, type AccentId } from './theme'
-import { isConfigured, supabase } from './supabase'
+import { isConfigured, supabase, type Household, type Member } from './supabase'
+import { tabOf, useRoute } from './route'
+import { useFamilyData } from './useFamilyData'
+import { Waehlen } from './screens/Waehlen'
+import { Rezepte } from './screens/Rezepte'
+import { RezeptDetail } from './screens/RezeptDetail'
+import { RezeptEditor } from './screens/RezeptEditor'
 import { useSession } from './useSession'
 import { Heute } from './screens/Heute'
 import { Kalender } from './screens/Kalender'
@@ -11,32 +17,32 @@ import { Einstellungen } from './screens/Einstellungen'
 import { Login } from './screens/Login'
 import { Onboarding } from './screens/Onboarding'
 
-const TABS: Tab[] = ['kalender', 'woche', 'heute', 'einkauf', 'einstellungen']
+applyAccent(cachedAccent())
+applyTheme((localStorage.getItem('weekl.theme') as Member['theme'] | null) ?? 'system')
 
-function readTab(): Tab {
-  const t = window.location.hash.replace('#/', '') as Tab
-  return TABS.includes(t) ? t : 'heute'
+function applyTheme(theme: Member['theme']) {
+  document.documentElement.dataset.theme = theme
+  localStorage.setItem('weekl.theme', theme)
+  const dark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#121513' : '#F6F4EF')
 }
 
-applyAccent(cachedAccent())
-
 export default function App() {
-  const [tab, setTab] = useState<Tab>(readTab)
-  const { state, reload, setMembers } = useSession()
-
-  useEffect(() => {
-    const onHash = () => {
-      setTab(readTab())
-      window.scrollTo(0, 0)
-    }
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [])
+  const { state, reload, setMembers, setHousehold } = useSession()
 
   const myAccent = state.status === 'ready' ? toAccentId(state.me.accent) : null
   useEffect(() => {
     if (myAccent) applyAccent(myAccent)
   }, [myAccent])
+  const myTheme = state.status === 'ready' ? state.me.theme : null
+  useEffect(() => {
+    if (!myTheme) return
+    applyTheme(myTheme)
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const on = () => applyTheme(myTheme)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [myTheme])
 
   if (!isConfigured) {
     return (
@@ -60,26 +66,59 @@ export default function App() {
   if (state.status === 'signed-out') return <Login />
   if (state.status === 'no-family') return <Onboarding onDone={() => reload()} />
 
-  const { me, members, household } = state
+  return <Main state={state} setMembers={setMembers} setHousehold={setHousehold} />
+}
 
-  async function changeAccent(id: AccentId) {
+type Ready = Extract<ReturnType<typeof useSession>['state'], { status: 'ready' }>
+
+function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<ReturnType<typeof useSession>, 'setMembers' | 'setHousehold'>) {
+  const route = useRoute()
+  const { me, members, household } = state
+  const data = useFamilyData(household.id)
+
+  async function updateMe(patch: Partial<Pick<Member, 'accent' | 'theme'>>) {
+    setMembers((ms) => ms.map((m) => (m.user_id === me.user_id ? { ...m, ...patch } : m)))
+    await supabase.from('household_members').update(patch).eq('household_id', me.household_id).eq('user_id', me.user_id)
+  }
+  function changeAccent(id: AccentId) {
     applyAccent(id)
-    setMembers((ms) => ms.map((m) => (m.user_id === me.user_id ? { ...m, accent: id } : m)))
-    await supabase.from('household_members').update({ accent: id }).eq('household_id', me.household_id).eq('user_id', me.user_id)
+    updateMe({ accent: id })
+  }
+  async function updateHousehold(patch: Partial<Household>) {
+    setHousehold({ ...household, ...patch })
+    await supabase.from('households').update(patch).eq('id', household.id)
   }
 
   return (
     <div className="app">
       <main className="screen">
-        {tab === 'heute' && <Heute name={me.display_name} />}
-        {tab === 'kalender' && <Kalender />}
-        {tab === 'woche' && <Woche />}
-        {tab === 'einkauf' && <Einkauf />}
-        {tab === 'einstellungen' && (
-          <Einstellungen accent={toAccentId(me.accent)} onAccent={changeAccent} household={household} members={members} me={me} />
+        {data.error && <p className="error small" role="alert">Sync-Problem: {data.error}</p>}
+        {route.name === 'heute' && <Heute name={me.display_name} data={data} />}
+        {route.name === 'kalender' && <Kalender data={data} />}
+        {route.name === 'woche' && <Woche data={data} day={route.day} />}
+        {route.name === 'waehlen' && <Waehlen data={data} household={household} day={route.day} />}
+        {route.name === 'rezepte' && <Rezepte data={data} household={household} />}
+        {route.name === 'rezept' && <RezeptDetail data={data} id={route.id} />}
+        {route.name === 'rezept-bearbeiten' && route.id && !data.recipes && <p className="muted">Lade …</p>}
+        {route.name === 'rezept-bearbeiten' && (!route.id || data.recipes) && <RezeptEditor key={route.id ?? 'neu'} data={data} household={household} id={route.id} day={route.day} />}
+        {route.name === 'einkauf' && <Einkauf />}
+        {route.name === 'einstellungen' && (
+          <Einstellungen
+            theme={me.theme}
+            onTheme={(t) => {
+              applyTheme(t)
+              updateMe({ theme: t })
+            }}
+            onHousehold={updateHousehold}
+            accent={toAccentId(me.accent)}
+            onAccent={changeAccent}
+            household={household}
+            members={members}
+            me={me}
+          />
         )}
       </main>
-      <BottomNav active={tab} />
+      <BottomNav active={tabOf(route)} />
     </div>
   )
 }

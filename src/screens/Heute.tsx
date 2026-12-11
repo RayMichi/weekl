@@ -1,9 +1,17 @@
 import { useToday } from '../useToday'
-import { MONTHS, WEEKDAYS, addDays, greeting, isoWeek } from '../dates'
+import { MONTHS, WEEKDAYS, addDays, dayKey, greeting, isoWeek } from '../dates'
+import { recipeMeta } from '../recipeMeta'
+import type { FamilyData } from '../useFamilyData'
 
-export function Heute({ name }: { name: string }) {
+export function Heute({ name, data }: { name: string; data: FamilyData }) {
   const now = useToday()
   const tomorrow = addDays(now, 1)
+  const find = (d: Date) => {
+    const id = data.plan.find((p) => p.day === dayKey(d))?.recipe_id
+    return data.recipes?.find((r) => r.id === id)
+  }
+  const dinner = find(now)
+  const next = find(tomorrow)
   return (
     <>
       <header className="screen-header today-header">
@@ -22,9 +30,21 @@ export function Heute({ name }: { name: string }) {
 
       <section className="hero-card" aria-label="Abendessen heute">
         <p className="hero-label">HEUTE ABEND</p>
-        <h2 className="hero-title">Noch kein Gericht geplant</h2>
-        <p className="hero-meta">Im Wochenplan kannst du für jeden Tag ein Abendessen festlegen.</p>
-        <a className="btn btn-on-accent" href="#/woche">Gericht wählen</a>
+        {dinner ? (
+          <>
+            <h2 className="hero-title">{dinner.name}</h2>
+            <p className="hero-meta">{recipeMeta(dinner)}</p>
+            <div className="row gap-8" style={{ justifyContent: 'flex-start' }}>
+              <a className="btn btn-on-accent" href={`#/rezept/${dinner.id}`}>Rezept ansehen</a>
+              <a className="btn btn-outline-on-accent" href={`#/waehlen/${dayKey(now)}`}>Tauschen</a>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="hero-title">{data.recipes === null ? 'Lade …' : 'Noch kein Gericht geplant'}</h2>
+            <a className="btn btn-on-accent" href={`#/waehlen/${dayKey(now)}`}>Gericht wählen</a>
+          </>
+        )}
       </section>
 
       <section className="card" aria-label="Termine heute">
@@ -32,18 +52,18 @@ export function Heute({ name }: { name: string }) {
           <h2 className="title-s">Termine heute</h2>
           <a className="link" href="#/kalender">Kalender</a>
         </div>
-        <p className="muted small">Keine Termine. Termine kommen in einer späteren Phase dazu.</p>
+        <p className="muted small">Termine kommen in Phase 7.</p>
       </section>
 
       <div className="grid-2">
         <a className="card tile" href="#/einkauf">
           <span className="muted small strong">Einkaufsliste</span>
-          <span className="tile-big">0 offen</span>
-          <span className="link small">Zur Liste →</span>
+          <span className="tile-big">–</span>
+          <span className="link small">ab Phase 4 →</span>
         </a>
-        <a className="card tile" href="#/woche">
+        <a className="card tile" href={`#/woche/${dayKey(tomorrow)}`}>
           <span className="muted small strong">Morgen, {WEEKDAYS[tomorrow.getDay()]}</span>
-          <span className="tile-mid">Noch nichts geplant</span>
+          <span className="tile-mid">{next ? next.name : 'Noch nichts geplant'}</span>
           <span className="link small">Woche →</span>
         </a>
       </div>

@@ -35,3 +35,25 @@ export function greeting(date: Date): string {
   if (h < 17) return 'Hallo'
   return 'Guten Abend'
 }
+
+/** Lokales Datum als YYYY-MM-DD (ohne Zeitzonen-Verschiebung). */
+export function dayKey(date: Date): string {
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${m}-${d}`
+}
+
+export function fromKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+export function daysBetween(a: Date, b: Date): number {
+  return Math.round((fromKey(dayKey(b)).getTime() - fromKey(dayKey(a)).getTime()) / 86400000)
+}
+
+export function weeksAgoText(days: number): string {
+  if (days < 7) return days <= 1 ? 'gestern' : `vor ${days} Tagen`
+  const w = Math.round(days / 7)
+  return w === 1 ? 'vor 1 Woche' : `vor ${w} Wochen`
+}

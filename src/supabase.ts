@@ -16,10 +16,19 @@ export type Member = {
   display_name: string
   color: string
   accent: string
+  theme: 'system' | 'light' | 'dark'
   role: 'owner' | 'member'
 }
 
-export type Household = { id: string; name: string }
+export type Household = {
+  id: string
+  name: string
+  vegetarian: boolean
+  prefer_bio: boolean
+  no_wheat: boolean
+  low_sugar: boolean
+  default_servings: number
+}
 
 /** Fehlermeldungen aus der Datenbank etwas freundlicher machen. */
 export function niceError(e: unknown): string {

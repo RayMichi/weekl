@@ -37,7 +37,7 @@ export function useSession() {
       return
     }
     const [{ data: h, error: hErr }, { data: ms, error: mErr }] = await Promise.all([
-      supabase.from('households').select('id, name').eq('id', mine.household_id).single(),
+      supabase.from('households').select('*').eq('id', mine.household_id).single(),
       supabase.from('household_members').select('*').eq('household_id', mine.household_id).order('joined_at'),
     ])
     if (hErr) throw hErr
@@ -63,6 +63,9 @@ export function useSession() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'household_members', filter: `household_id=eq.${householdId}` }, () => {
         load().catch(() => {})
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'households', filter: `id=eq.${householdId}` }, () => {
+        load().catch(() => {})
+      })
       .subscribe()
     return () => {
       supabase.removeChannel(channel)
@@ -85,5 +88,5 @@ export function useSession() {
     return load().catch((e) => setLoadError(niceError(e)))
   }, [load])
 
-  return { state, reload, setMembers }
+  return { state, reload, setMembers, setHousehold }
 }

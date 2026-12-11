@@ -1,9 +1,11 @@
 import { useToday } from '../useToday'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, PlusIcon } from '../components/Icons'
-import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT, addDays, sameDay, startOfWeek } from '../dates'
+import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT, addDays, dayKey, sameDay, startOfWeek } from '../dates'
+import type { FamilyData } from '../useFamilyData'
+import { BowlIcon } from '../components/Icons'
 
-export function Kalender() {
+export function Kalender({ data }: { data: FamilyData }) {
   const today = useToday()
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
   const [selected, setSelected] = useState(today)
@@ -13,6 +15,8 @@ export function Kalender() {
   const weeks = Math.ceil(((lastOfMonth.getTime() - gridStart.getTime()) / 86400000 + 1) / 7)
   const days = Array.from({ length: weeks * 7 }, (_, i) => addDays(gridStart, i))
 
+  const planned = new Map(data.plan.map((p) => [p.day, p.recipe_id]))
+  const selDinner = data.recipes?.find((r) => r.id === planned.get(dayKey(selected)))
   const shift = (n: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + n, 1))
 
   return (
@@ -53,6 +57,7 @@ export function Kalender() {
                 onClick={() => setSelected(d)}
               >
                 <span className="day-num">{d.getDate()}</span>
+                <span className={`dot${planned.get(dayKey(d)) ? ' on' : ''}`} aria-hidden="true" />
               </button>
             )
           })}
@@ -64,7 +69,14 @@ export function Kalender() {
           {WEEKDAYS[selected.getDay()].slice(0, 2)}, {selected.getDate()}. {MONTHS[selected.getMonth()]}
           {sameDay(selected, today) ? ' · Heute' : ''}
         </h2>
-        <p className="muted small">Noch keine Termine. Eintragen geht ab einer späteren Phase.</p>
+        <a className="card row gap-8 dinner-row" href={selDinner ? `#/rezept/${selDinner.id}` : `#/waehlen/${dayKey(selected)}`}>
+          <span className="empty-icon sm"><BowlIcon /></span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span className="muted tiny strong" style={{ display: 'block' }}>Abendessen</span>
+            <span className="strong">{selDinner ? selDinner.name : 'Noch nichts geplant'}</span>
+          </span>
+        </a>
+        <p className="muted small">Termine kommen in Phase 7.</p>
       </section>
 
       <button type="button" className="fab" disabled title="Kommt in einer späteren Phase">

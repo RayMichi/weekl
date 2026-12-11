@@ -3,7 +3,28 @@ import { ACCENTS, type AccentId } from '../theme'
 import { niceError, supabase, type Household, type Member } from '../supabase'
 import { PlusIcon } from '../components/Icons'
 
+type Theme = Member['theme']
+type DietKey = 'vegetarian' | 'prefer_bio' | 'no_wheat' | 'low_sugar'
+
+const DIET: { key: DietKey; label: string; hint: string }[] = [
+  { key: 'vegetarian', label: 'Vegetarisch', hint: 'Nur vegetarische und vegane Rezepte vorschlagen' },
+  { key: 'prefer_bio', label: 'Bio bevorzugen', hint: 'Zutaten standardmäßig als Bio markieren' },
+  { key: 'no_wheat', label: 'Kein Weizenmehl', hint: 'Ab Phase 4: Weizen wird auf der Liste ersetzt' },
+  { key: 'low_sugar', label: 'Wenig Zucker', hint: 'Ab Phase 4: ungesüßte Varianten bevorzugen' },
+]
+
+function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} className={`switch${on ? ' on' : ''}`} onClick={onChange}>
+      <span />
+    </button>
+  )
+}
+
 type Props = {
+  theme: Theme
+  onTheme: (t: Theme) => void
+  onHousehold: (patch: Partial<Household>) => void
   accent: AccentId
   onAccent: (id: AccentId) => void
   household: Household
@@ -11,7 +32,7 @@ type Props = {
   me: Member
 }
 
-export function Einstellungen({ accent, onAccent, household, members, me }: Props) {
+export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, household, members, me }: Props) {
   const current = ACCENTS.find((a) => a.id === accent) ?? ACCENTS[0]
   const [invite, setInvite] = useState<string | null>(null)
   const [error, setError] = useState('')
@@ -78,17 +99,50 @@ export function Einstellungen({ accent, onAccent, household, members, me }: Prop
           </div>
         </div>
         <p className="muted small">{current.name} · auf all deinen Geräten</p>
+        <div className="settings-row">
+          <span className="strong">Design</span>
+        </div>
+        <div className="segmented" role="radiogroup" aria-label="Design">
+          {(['system', 'light', 'dark'] as Theme[]).map((t) => (
+            <button type="button" key={t} role="radio" aria-checked={theme === t} className={theme === t ? 'on' : ''} onClick={() => onTheme(t)}>
+              {t === 'system' ? 'Automatisch' : t === 'light' ? 'Hell' : 'Dunkel'}
+            </button>
+          ))}
+        </div>
+        <p className="muted small" style={{ marginTop: 8 }}>Automatisch folgt der Einstellung deines Geräts.</p>
+      </section>
+
+      <section className="card settings" aria-labelledby="diet">
+        <h2 id="diet" className="section-label">ERNÄHRUNG · FÜR DIE GANZE FAMILIE</h2>
+        {DIET.map((d) => (
+          <div key={d.key} className="settings-row">
+            <span className="stack-2">
+              <span className="strong">{d.label}</span>
+              <span className="muted tiny">{d.hint}</span>
+            </span>
+            <Switch on={household[d.key]} label={d.label} onChange={() => onHousehold({ [d.key]: !household[d.key] })} />
+          </div>
+        ))}
+        <div className="settings-row">
+          <span className="strong">Standard-Portionen</span>
+          <span className="stepper">
+            <button type="button" aria-label="Weniger Portionen" onClick={() => onHousehold({ default_servings: Math.max(1, household.default_servings - 1) })}>−</button>
+            <span className="strong">{household.default_servings}</span>
+            <button type="button" aria-label="Mehr Portionen" onClick={() => onHousehold({ default_servings: Math.min(12, household.default_servings + 1) })}>+</button>
+          </span>
+        </div>
       </section>
 
       <section className="card settings" aria-labelledby="later">
         <h2 id="later" className="section-label">KOMMT NOCH</h2>
-        <div className="settings-row"><span>Ernährung und Qualität</span><span className="muted small">Phase 3–4</span></div>
+        <div className="settings-row"><span>Automatische Einkaufsliste</span><span className="muted small">Phase 4</span></div>
+        <div className="settings-row"><span>Rezept-Import per Link</span><span className="muted small">Phase 5</span></div>
         <div className="settings-row"><span>KI-Hilfe</span><span className="muted small">Phase 6</span></div>
         <div className="settings-row"><span>Kalender und Erinnerungen</span><span className="muted small">Phase 7</span></div>
       </section>
 
       <button type="button" className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>Abmelden</button>
-      <p className="muted small center">Weekl · Version 0.2</p>
+      <p className="muted small center">Weekl · Version 0.3</p>
     </>
   )
 }
