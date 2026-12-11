@@ -283,3 +283,9 @@ h1, h2, p { margin: 0; }
 .place-list { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid var(--line); }
 .place-item { text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 12px 2px; font-size: 15px; color: var(--ink); }
 button.link { background: none; border: 0; color: var(--accent); padding: 0; }
+
+/* Woche: wischbare Tagesleiste */
+.week-bar { touch-action: pan-y; user-select: none; -webkit-user-select: none; transition: transform 0.2s ease, opacity 0.2s ease; animation: week-in 0.22s ease; margin-top: 4px; }
+.week-bar.dragging { transition: none; }
+@keyframes week-in { from { opacity: 0.4; } to { opacity: 1; } }
+.rezepte-link { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }

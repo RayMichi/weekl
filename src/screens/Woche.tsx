@@ -1,6 +1,8 @@
 import { PlusIcon, BookIcon } from '../components/Icons'
 import { recipeMeta } from '../recipeMeta'
-import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT, addDays, dayKey, fromKey, isoWeek, sameDay, startOfWeek } from '../dates'
+import { useRef, useState, type PointerEvent } from 'react'
+import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT, addDays, dayKey, fromKey, sameDay, startOfWeek } from '../dates'
+import { go } from '../route'
 import type { FamilyData } from '../useFamilyData'
 import { useToday } from '../useToday'
 
@@ -9,7 +11,6 @@ export function Woche({ data, day }: { data: FamilyData; day?: string }) {
   const selected = day ? fromKey(day) : today
   const monday = startOfWeek(selected)
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
-  const sunday = days[6]
   const selKey = dayKey(selected)
   const byDay = new Map(data.plan.map((p) => [p.day, p.recipe_id]))
   const recipe = data.recipes?.find((r) => r.id === byDay.get(selKey))
@@ -17,44 +18,18 @@ export function Woche({ data, day }: { data: FamilyData; day?: string }) {
 
   return (
     <>
-      <header className="screen-header row" style={{ alignItems: 'flex-end' }}>
-        <div>
-          <p className="muted small strong">
-            KW {isoWeek(selected)} · {monday.getDate()}. {monday.getMonth() !== sunday.getMonth() ? MONTHS[monday.getMonth()] + ' ' : ''}– {sunday.getDate()}. {MONTHS[sunday.getMonth()]}
-          </p>
-          <h1 className="title-l">Wochenplan</h1>
-        </div>
-        <a className="pill-link" href="#/rezepte"><BookIcon size={16} /> Rezepte</a>
-      </header>
-
-      <div className="week-nav">
-        <a className="link small" href={`#/woche/${dayKey(addDays(monday, -7))}`}>← Vorwoche</a>
-        <span className="muted small strong">{planned} von 7 geplant</span>
-        <a className="link small" href={`#/woche/${dayKey(addDays(monday, 7))}`}>Nächste →</a>
-      </div>
-
-      <nav className="week-bar" aria-label="Wochentage">
-        {days.map((d, i) => {
-          const k = dayKey(d)
-          const has = !!byDay.get(k)
-          return (
-            <a
-              key={k}
-              href={`#/woche/${k}`}
-              className={`week-day${k === selKey ? ' selected' : ''}${sameDay(d, today) ? ' today' : ''}`}
-              aria-current={k === selKey ? 'date' : undefined}
-            >
-              <span className="wd">{WEEKDAYS_SHORT[i]}</span>
-              <span className="wn">{d.getDate()}</span>
-              <span className={`dot${has ? ' on' : ''}`} aria-hidden="true" />
-            </a>
-          )
-        })}
-      </nav>
+      <WeekStrip
+        key={dayKey(monday)}
+        days={days}
+        selKey={selKey}
+        today={today}
+        planned={(k) => !!byDay.get(k)}
+        onSwipe={(dir) => go(`/woche/${dayKey(addDays(selected, dir * 7))}`)}
+      />
 
       <section className="card stack-10" aria-label="Abendessen">
         <div className="row">
-          <p className="eyebrow warm">ABENDESSEN · {WEEKDAYS[selected.getDay()].toUpperCase()}</p>
+          <p className="eyebrow warm">ABENDESSEN · {WEEKDAYS[selected.getDay()].toUpperCase()}, {selected.getDate()}. {MONTHS[selected.getMonth()].toUpperCase()}</p>
           {recipe && <a className="small-btn" href={`#/waehlen/${selKey}`}>Ändern</a>}
         </div>
         {data.recipes === null ? (
@@ -88,6 +63,87 @@ export function Woche({ data, day }: { data: FamilyData; day?: string }) {
           <PlusIcon size={18} /> Termin hinzufügen
         </button>
       </section>
+
+      <a className="card rezepte-link" href="#/rezepte">
+        <BookIcon size={18} />
+        <span className="strong">Alle Rezepte</span>
+        <span className="muted small" style={{ marginLeft: 'auto' }}>{planned} von 7 Tagen geplant</span>
+      </a>
     </>
+  )
+}
+
+type StripProps = {
+  days: Date[]
+  selKey: string
+  today: Date
+  planned: (key: string) => boolean
+  onSwipe: (dir: -1 | 1) => void
+}
+
+/** Tagesleiste: nach links/rechts wischen wechselt die Woche. */
+function WeekStrip({ days, selKey, today, planned, onSwipe }: StripProps) {
+  const start = useRef<{ x: number; y: number; id: number } | null>(null)
+  const moved = useRef(false)
+  const [dx, setDx] = useState(0)
+
+  function down(e: PointerEvent) {
+    start.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+    moved.current = false
+  }
+  function move(e: PointerEvent) {
+    const s = start.current
+    if (!s || s.id !== e.pointerId) return
+    const x = e.clientX - s.x
+    const y = e.clientY - s.y
+    if (!moved.current && Math.abs(x) > 8 && Math.abs(x) > Math.abs(y)) {
+      moved.current = true
+      e.currentTarget.setPointerCapture(e.pointerId)
+    }
+    if (moved.current) setDx(x)
+  }
+  function up(e: PointerEvent) {
+    const s = start.current
+    start.current = null
+    if (!s || !moved.current) return setDx(0)
+    const x = e.clientX - s.x
+    setDx(0)
+    if (Math.abs(x) > 50) onSwipe(x < 0 ? 1 : -1)
+  }
+
+  return (
+    <nav
+      className={`week-bar${dx ? ' dragging' : ''}`}
+      aria-label="Wochentage, zum Wechseln der Woche wischen"
+      style={{ transform: dx ? `translateX(${dx * 0.6}px)` : undefined, opacity: dx ? 1 - Math.min(Math.abs(dx) / 400, 0.4) : undefined }}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={up}
+      onClickCapture={(e) => {
+        if (moved.current) {
+          e.preventDefault()
+          e.stopPropagation()
+          moved.current = false
+        }
+      }}
+    >
+      {days.map((d, i) => {
+        const k = dayKey(d)
+        return (
+          <a
+            key={k}
+            href={`#/woche/${k}`}
+            draggable={false}
+            className={`week-day${k === selKey ? ' selected' : ''}${sameDay(d, today) ? ' today' : ''}`}
+            aria-current={k === selKey ? 'date' : undefined}
+          >
+            <span className="wd">{WEEKDAYS_SHORT[i]}</span>
+            <span className="wn">{d.getDate()}</span>
+            <span className={`dot${planned(k) ? ' on' : ''}`} aria-hidden="true" />
+          </a>
+        )
+      })}
+    </nav>
   )
 }
