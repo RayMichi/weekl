@@ -4,9 +4,12 @@ import { useRef, useState, type PointerEvent } from 'react'
 import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT, addDays, dayKey, fromKey, sameDay, startOfWeek } from '../dates'
 import { go } from '../route'
 import type { FamilyData } from '../useFamilyData'
+import type { EventsData } from '../useEvents'
+import { eventsOn } from '../events'
+import { EventList } from '../components/EventList'
 import { useToday } from '../useToday'
 
-export function Woche({ data, day }: { data: FamilyData; day?: string }) {
+export function Woche({ data, ev, myId, day }: { data: FamilyData; ev: EventsData; myId: string | undefined; day?: string }) {
   const today = useToday()
   const selected = day ? fromKey(day) : today
   const monday = startOfWeek(selected)
@@ -58,10 +61,10 @@ export function Woche({ data, day }: { data: FamilyData; day?: string }) {
 
       <section className="stack-8" aria-label="Termine">
         <h2 className="title-s">Termine</h2>
-        <p className="muted small">Termine kommen in Phase 7.</p>
-        <button type="button" className="btn btn-dashed" disabled>
+        <EventList people={ev.people} myId={myId} events={eventsOn(ev.events ?? [], selected)} day={selKey} empty={ev.events === null ? 'Lade …' : 'Keine Termine an diesem Tag.'} />
+        <a className="btn btn-dashed" href={`#/termin/neu?tag=${selKey}`}>
           <PlusIcon size={18} /> Termin hinzufügen
-        </button>
+        </a>
       </section>
 
       <a className="card rezepte-link" href="#/rezepte">

@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { ACCENTS, type AccentId } from '../theme'
 import { niceError, supabase, type Household, type Member } from '../supabase'
-import { PlusIcon } from '../components/Icons'
+import { PlusIcon, TrashIcon } from '../components/Icons'
 import { searchPlaces, type Place } from '../weather'
+import { PERSON_COLORS } from '../events'
+import type { EventsData } from '../useEvents'
 
 type Theme = Member['theme']
 type DietKey = 'vegetarian' | 'prefer_bio' | 'no_wheat' | 'low_sugar'
@@ -92,12 +94,38 @@ type Props = {
   household: Household
   members: Member[]
   me: Member
+  ev: EventsData
+  myId: string | undefined
 }
 
-export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, household, members, me }: Props) {
+export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, household, members, me, ev, myId }: Props) {
   const current = ACCENTS.find((a) => a.id === accent) ?? ACCENTS[0]
   const [invite, setInvite] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [newName, setNewName] = useState('')
+
+  async function addPerson(e: FormEvent) {
+    e.preventDefault()
+    if (!newName.trim()) return
+    setError('')
+    try {
+      await ev.addPerson(newName)
+      setNewName('')
+    } catch (err) {
+      setError(niceError(err))
+    }
+  }
+  function nextColor(color: string) {
+    return PERSON_COLORS[(PERSON_COLORS.indexOf(color) + 1) % PERSON_COLORS.length]
+  }
+  async function removePerson(id: string, name: string) {
+    if (!window.confirm(`${name} entfernen? Die Person wird auch aus allen Terminen ausgetragen.`)) return
+    try {
+      await ev.removePerson(id)
+    } catch (err) {
+      setError(niceError(err))
+    }
+  }
 
   async function createInvite() {
     setError('')
@@ -117,20 +145,43 @@ export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, h
 
       <section className="card settings" aria-labelledby="family">
         <h2 id="family" className="section-label">FAMILIE · {household.name.toUpperCase()}</h2>
-        <div className="members">
-          {members.map((m) => (
-            <div key={m.user_id} className="member">
-              <span className="avatar" style={{ background: m.color }}>{m.display_name.slice(0, 1).toUpperCase()}</span>
-              <span className="small strong">{m.user_id === me.user_id ? `${m.display_name} (du)` : m.display_name}</span>
-            </div>
-          ))}
-          <div className="member">
-            <button type="button" className="avatar avatar-add" aria-label="Person einladen" onClick={createInvite}>
-              <PlusIcon size={18} />
-            </button>
-            <span className="small strong muted">Einladen</span>
+        {ev.people.length > 0 ? (
+          <div className="people">
+            {ev.people.map((p) => (
+              <div key={p.id} className="settings-row">
+                <button type="button" className="avatar" style={{ background: p.color }} aria-label={`Farbe von ${p.name} ändern`} onClick={() => ev.updatePerson(p.id, { color: nextColor(p.color) })}>
+                  {p.name.slice(0, 1).toUpperCase()}
+                </button>
+                <span className="stack-2" style={{ flex: 1 }}>
+                  <span className="strong">{p.id === myId ? `${p.name} (du)` : p.name}</span>
+                  <span className="muted tiny">{p.user_id ? 'nutzt die App' : 'ohne eigenen Zugang'}</span>
+                </span>
+                {!p.user_id && (
+                  <button type="button" className="icon-btn" aria-label={`${p.name} entfernen`} onClick={() => removePerson(p.id, p.name)}>
+                    <TrashIcon />
+                  </button>
+                )}
+              </div>
+            ))}
           </div>
-        </div>
+        ) : (
+          <div className="members">
+            {members.map((m) => (
+              <div key={m.user_id} className="member">
+                <span className="avatar" style={{ background: m.color }}>{m.display_name.slice(0, 1).toUpperCase()}</span>
+                <span className="small strong">{m.user_id === me.user_id ? `${m.display_name} (du)` : m.display_name}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <form className="add-row" onSubmit={addPerson} style={{ marginTop: 8 }}>
+          <input className="input sm" value={newName} maxLength={40} onChange={(e) => setNewName(e.target.value)} placeholder="Person hinzufügen, z. B. Kind" aria-label="Name der Person" />
+          <button type="submit" className="btn btn-primary" disabled={!newName.trim()} style={{ height: 44 }}>Hinzufügen</button>
+        </form>
+        <p className="muted tiny" style={{ marginTop: 6 }}>Tipp auf einen Kreis, um die Farbe zu ändern. Für einen zweiten App-Zugang:</p>
+        <button type="button" className="btn btn-soft" onClick={createInvite} style={{ marginTop: 6 }}>
+          <PlusIcon size={18} /> Erwachsenen einladen
+        </button>
         {invite && (
           <p className="invite small">
             Einladungscode: <strong className="code">{invite}</strong>
@@ -212,11 +263,11 @@ export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, h
         <h2 id="later" className="section-label">KOMMT NOCH</h2>
         <div className="settings-row"><span>Rezept-Import per Link</span><span className="muted small">Phase 5</span></div>
         <div className="settings-row"><span>KI-Hilfe</span><span className="muted small">Phase 6</span></div>
-        <div className="settings-row"><span>Kalender und Erinnerungen</span><span className="muted small">Phase 7</span></div>
+        <div className="settings-row"><span>Neues App-Icon und Erinnerungen</span><span className="muted small">Feinschliff</span></div>
       </section>
 
       <button type="button" className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>Abmelden</button>
-      <p className="muted small center">Weekl · Version 0.4.1</p>
+      <p className="muted small center">Weekl · Version 0.7</p>
     </>
   )
 }

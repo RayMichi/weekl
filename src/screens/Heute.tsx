@@ -3,6 +3,9 @@ import { MONTHS, WEEKDAYS, addDays, dayKey, greeting, isoWeek } from '../dates'
 import { recipeMeta } from '../recipeMeta'
 import type { FamilyData } from '../useFamilyData'
 import type { Household } from '../supabase'
+import type { EventsData } from '../useEvents'
+import { eventsOn } from '../events'
+import { EventList } from '../components/EventList'
 import { describe, useWeather } from '../weather'
 
 function WeatherCard({ household }: { household: Household }) {
@@ -50,7 +53,7 @@ function WeatherCard({ household }: { household: Household }) {
   )
 }
 
-export function Heute({ name, data, household, openItems }: { name: string; data: FamilyData; household: Household; openItems: number | null }) {
+export function Heute({ name, data, ev, myId, household, openItems }: { name: string; data: FamilyData; ev: EventsData; myId: string | undefined; household: Household; openItems: number | null }) {
   const now = useToday()
   const tomorrow = addDays(now, 1)
   const find = (d: Date) => {
@@ -99,9 +102,9 @@ export function Heute({ name, data, household, openItems }: { name: string; data
       <section className="card" aria-label="Termine heute">
         <div className="card-head">
           <h2 className="title-s">Termine heute</h2>
-          <a className="link" href="#/kalender">Kalender</a>
+          <a className="link" href={`#/termin/neu?tag=${dayKey(now)}`}>+ Termin</a>
         </div>
-        <p className="muted small">Termine kommen in Phase 7.</p>
+        <EventList people={ev.people} myId={myId} events={eventsOn(ev.events ?? [], now)} day={dayKey(now)} empty={ev.events === null ? 'Lade …' : 'Heute steht nichts an.'} />
       </section>
 
       <div className="grid-2">

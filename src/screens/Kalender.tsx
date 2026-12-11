@@ -1,14 +1,24 @@
 import { useToday } from '../useToday'
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, PlusIcon } from '../components/Icons'
-import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT, addDays, dayKey, sameDay, startOfWeek } from '../dates'
+import { MONTHS, WEEKDAYS, WEEKDAYS_SHORT, addDays, dayKey, fromKey, sameDay, startOfWeek } from '../dates'
 import type { FamilyData } from '../useFamilyData'
 import { BowlIcon } from '../components/Icons'
+import type { EventsData } from '../useEvents'
+import { eventColor, eventsOn } from '../events'
+import { EventList } from '../components/EventList'
+import { go, replace } from '../route'
 
-export function Kalender({ data }: { data: FamilyData }) {
+export function Kalender({ data, ev, myId, day }: { data: FamilyData; ev: EventsData; myId: string | undefined; day?: string }) {
   const today = useToday()
-  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
-  const [selected, setSelected] = useState(today)
+  const selected = day ? fromKey(day) : today
+  const [month, setMonth] = useState(() => new Date(selected.getFullYear(), selected.getMonth(), 1))
+  const setSelected = (d: Date) => {
+    replace(`/kalender/${dayKey(d)}`)
+    if (d.getMonth() !== month.getMonth() || d.getFullYear() !== month.getFullYear()) setMonth(new Date(d.getFullYear(), d.getMonth(), 1))
+  }
+  const events = ev.events ?? []
+  const selEvents = eventsOn(events, selected)
 
   const gridStart = startOfWeek(month)
   const lastOfMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0)
@@ -57,7 +67,14 @@ export function Kalender({ data }: { data: FamilyData }) {
                 onClick={() => setSelected(d)}
               >
                 <span className="day-num">{d.getDate()}</span>
-                <span className={`dot${planned.get(dayKey(d)) ? ' on' : ''}`} aria-hidden="true" />
+                <span className="ev-dots" aria-hidden="true">
+                  {planned.get(dayKey(d)) && <i style={{ background: 'var(--muted)' }} />}
+                  {eventsOn(events, d)
+                    .slice(0, 3)
+                    .map((e) => (
+                      <i key={e.id} style={{ background: eventColor(e, ev.people, myId) }} />
+                    ))}
+                </span>
               </button>
             )
           })}
@@ -76,10 +93,10 @@ export function Kalender({ data }: { data: FamilyData }) {
             <span className="strong">{selDinner ? selDinner.name : 'Noch nichts geplant'}</span>
           </span>
         </a>
-        <p className="muted small">Termine kommen in Phase 7.</p>
+        <EventList people={ev.people} myId={myId} events={selEvents} day={dayKey(selected)} empty={ev.events === null ? 'Lade …' : 'Keine Termine an diesem Tag.'} />
       </section>
 
-      <button type="button" className="fab" disabled title="Kommt in einer späteren Phase">
+      <button type="button" className="fab" onClick={() => go(`/termin/neu?tag=${dayKey(selected)}`)}>
         <PlusIcon />
         Termin
       </button>

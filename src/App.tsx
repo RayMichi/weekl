@@ -5,6 +5,8 @@ import { isConfigured, supabase, type Household, type Member } from './supabase'
 import { tabOf, useRoute } from './route'
 import { useFamilyData, type FamilyData } from './useFamilyData'
 import { useShopping } from './useShopping'
+import { useEvents } from './useEvents'
+import { Termin } from './screens/Termin'
 import { Vorrat } from './screens/Vorrat'
 import { Waehlen } from './screens/Waehlen'
 import { Rezepte } from './screens/Rezepte'
@@ -78,6 +80,8 @@ function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<Retur
   const { me, members, household } = state
   const raw = useFamilyData(household.id)
   const shop = useShopping(household.id)
+  const ev = useEvents(household.id)
+  const myId = ev.people.find((p) => p.user_id === me.user_id)?.id
   // Nach Rezept-Änderungen die Einkaufsliste neu abgleichen
   const data: FamilyData = {
     ...raw,
@@ -109,10 +113,11 @@ function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<Retur
   return (
     <div className="app">
       <main className="screen">
-        {data.error && <p className="error small" role="alert">Sync-Problem: {data.error}</p>}
-        {route.name === 'heute' && <Heute name={me.display_name} data={data} household={household} openItems={shop.items?.filter((i) => !i.done).length ?? null} />}
-        {route.name === 'kalender' && <Kalender data={data} />}
-        {route.name === 'woche' && <Woche data={data} day={route.day} />}
+        {(data.error || ev.error) && <p className="error small" role="alert">Sync-Problem: {data.error ?? ev.error}</p>}
+        {route.name === 'heute' && <Heute name={me.display_name} data={data} ev={ev} myId={myId} household={household} openItems={shop.items?.filter((i) => !i.done).length ?? null} />}
+        {route.name === 'kalender' && <Kalender data={data} ev={ev} myId={myId} day={route.day} />}
+        {route.name === 'termin' && <Termin ev={ev} myId={myId} id={route.id} day={route.day} />}
+        {route.name === 'woche' && <Woche data={data} ev={ev} myId={myId} day={route.day} />}
         {route.name === 'waehlen' && <Waehlen data={data} household={household} day={route.day} />}
         {route.name === 'rezepte' && <Rezepte data={data} household={household} />}
         {route.name === 'rezept' && <RezeptDetail data={data} id={route.id} />}
@@ -128,6 +133,8 @@ function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<Retur
               updateMe({ theme: t })
             }}
             onHousehold={updateHousehold}
+            ev={ev}
+            myId={myId}
             accent={toAccentId(me.accent)}
             onAccent={changeAccent}
             household={household}
