@@ -46,6 +46,10 @@ export function useFamilyData(householdId: string) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'recipes', filter }, later)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'recipe_ingredients', filter }, later)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'meal_plan', filter }, later)
+      // Löschungen kommen bei Supabase ohne Familien-Filter an (nur die ID), daher separat hören
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'recipes' }, later)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'recipe_ingredients' }, later)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'meal_plan' }, later)
       .subscribe()
     const onVisible = () => document.visibilityState === 'visible' && later()
     document.addEventListener('visibilitychange', onVisible)

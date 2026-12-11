@@ -91,6 +91,11 @@ function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<Retur
       shop.sync()
       return id
     },
+    setDinner: async (day, recipeId) => {
+      const ok = await raw.setDinner(day, recipeId)
+      if (ok) shop.sync()
+      return ok
+    },
     deleteRecipe: async (id) => {
       await raw.deleteRecipe(id)
       shop.sync()

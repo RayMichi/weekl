@@ -66,6 +66,9 @@ export function useShopping(householdId: string) {
       .channel(`shopping-${householdId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'shopping_items', filter }, later)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'pantry_items', filter }, later)
+      // Löschungen kommen bei Supabase ohne Familien-Filter an (nur die ID), daher separat hören
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'shopping_items' }, later)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'pantry_items' }, later)
       .subscribe()
     const onVisible = () => document.visibilityState === 'visible' && sync()
     document.addEventListener('visibilitychange', onVisible)

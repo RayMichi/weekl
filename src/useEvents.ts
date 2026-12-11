@@ -35,6 +35,9 @@ export function useEvents(householdId: string) {
       .channel(`events-${householdId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `household_id=eq.${householdId}` }, later)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'family_people', filter: `household_id=eq.${householdId}` }, later)
+      // Löschungen kommen bei Supabase ohne Familien-Filter an (nur die ID), daher separat hören
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'events' }, later)
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'family_people' }, later)
       .subscribe()
     const onVisible = () => document.visibilityState === 'visible' && later()
     document.addEventListener('visibilitychange', onVisible)

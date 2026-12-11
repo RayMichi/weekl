@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { BackHeader } from '../components/RecipeBits'
 import { hasMeat, storeImport, toDraft, type ImportedRecipe } from '../importDraft'
 import { go } from '../route'
@@ -8,22 +8,31 @@ export function RezeptImport({ household, day }: { household: Household; day?: s
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const input = useRef<HTMLInputElement>(null)
   const canPaste = typeof navigator !== 'undefined' && !!navigator.clipboard?.readText
 
   async function paste() {
+    setError('')
     try {
+      // iOS zeigt hier kurz eine „Einsetzen“-Blase, die angetippt werden muss
       const t = (await navigator.clipboard.readText()).trim()
       const link = t.match(/https?:\/\/\S+/)?.[0]
-      if (link) setUrl(link)
-      else setError('In der Zwischenablage ist kein Link.')
+      if (!link) return setError('In der Zwischenablage ist kein Link. Kopier in Safari zuerst die Adresse des Rezepts.')
+      setUrl(link)
+      importLink(link)
     } catch {
-      setError('Einfügen nicht erlaubt. Halt lange ins Feld gedrückt und wähl „Einsetzen“.')
+      input.current?.focus()
+      setError('Das Einfügen per Knopf hat dein Handy blockiert. Tipp ins Feld, halt kurz gedrückt und wähl „Einsetzen“.')
     }
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    const link = url.trim().match(/https?:\/\/\S+/)?.[0]
+    importLink(url)
+  }
+
+  async function importLink(raw: string) {
+    const link = raw.trim().match(/https?:\/\/\S+/)?.[0]
     if (!link) return setError('Bitte füg einen Link ein, der mit https:// beginnt.')
     setBusy(true)
     setError('')
@@ -51,9 +60,18 @@ export function RezeptImport({ household, day }: { household: Household; day?: s
       <BackHeader href={day ? `#/waehlen/${day}` : '#/rezepte'} title="Rezept per Link" sub="Funktioniert mit den meisten Rezeptseiten" />
       <section className="card stack-10">
         <label htmlFor="iu" className="strong">Link zum Rezept</label>
-        <input id="iu" className="input" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <input ref={input} id="iu" className="input" type="text" inputMode="url" autoCapitalize="off" autoCorrect="off" autoComplete="off" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)}
+          onPaste={(e) => {
+            const link = e.clipboardData.getData('text').match(/https?:\/\/\S+/)?.[0]
+            if (link) {
+              e.preventDefault()
+              setUrl(link)
+              importLink(link)
+            }
+          }}
+        />
         {canPaste && (
-          <button type="button" className="btn btn-soft" onClick={paste}>Aus Zwischenablage einfügen</button>
+          <button type="button" className="btn btn-soft" onClick={paste} disabled={busy}>Link einfügen und holen</button>
         )}
         <p className="muted tiny">
           Ich lese Name, Zutaten, Portionen und Zubereitung aus. Danach kannst du alles prüfen und anpassen, bevor es gespeichert wird.

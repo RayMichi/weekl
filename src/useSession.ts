@@ -66,6 +66,10 @@ export function useSession() {
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'households', filter: `id=eq.${householdId}` }, () => {
         load().catch(() => {})
       })
+      // Löschungen kommen bei Supabase ohne Familien-Filter an (nur die ID), daher separat hören
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'household_members' }, () => {
+        load().catch(() => {})
+      })
       .subscribe()
     return () => {
       supabase.removeChannel(channel)
