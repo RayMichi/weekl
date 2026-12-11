@@ -8,6 +8,12 @@ import type { Household } from '../supabase'
 import type { FamilyData } from '../useFamilyData'
 import { go } from '../route'
 
+/** Chefkoch-Suche; bei vegetarischen Familien mit dem Zusatz „vegetarisch“. */
+function chefkochUrl(q: string, vegetarian: boolean) {
+  const term = vegetarian && !/vegetarisch|vegan/i.test(q) ? `${q} vegetarisch` : q
+  return `https://www.chefkoch.de/rs/s0/${encodeURIComponent(term)}/Rezepte.html`
+}
+
 export function Waehlen({ data, household, day }: { data: FamilyData; household: Household; day: string }) {
   const [q, setQ] = useState('')
   const date = fromKey(day)
@@ -56,8 +62,12 @@ export function Waehlen({ data, household, day }: { data: FamilyData; household:
               <button type="button" className="small-btn solid" onClick={() => pick(r.id)}>{r.id === current ? 'Gewählt ✓' : 'Wählen'}</button>
             </div>
           ))}
-          <a className="btn btn-dashed" href={`#/rezept/neu?tag=${day}`}><PlusIcon size={18} /> Neues Rezept anlegen</a>
+          <a className="btn btn-soft" href={chefkochUrl(q.trim(), household.vegetarian)} target="_blank" rel="noreferrer">
+            <SearchIcon /> Auf Chefkoch nach „{q.trim()}“ suchen
+          </a>
           <a className="btn btn-dashed" href={`#/rezept/import?tag=${day}`}><LinkIcon size={18} /> Rezept per Link importieren</a>
+          <p className="muted tiny center">Rezept gefunden? Link kopieren, zurück in Weekl und „Rezept per Link importieren“ tippen.</p>
+          <a className="btn btn-dashed" href={`#/rezept/neu?tag=${day}`}><PlusIcon size={18} /> Neues Rezept anlegen</a>
         </section>
       ) : (
         <>
