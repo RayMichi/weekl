@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase, type Household, type Member } from './supabase'
+import { niceError, supabase, type Household, type Member } from './supabase'
 
 export type SessionState =
   | { status: 'loading' }
+  | { status: 'error'; message: string }
   | { status: 'signed-out' }
   | { status: 'no-family'; session: Session }
   | { status: 'ready'; session: Session; household: Household; members: Member[]; me: Member }
@@ -13,6 +14,7 @@ export function useSession() {
   const [session, setSession] = useState<Session | null | undefined>(undefined)
   const [household, setHousehold] = useState<Household | null | undefined>(undefined)
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [members, setMembers] = useState<Member[]>([])
 
   useEffect(() => {
@@ -27,16 +29,19 @@ export function useSession() {
     if (!userId) return
     const { data: mine, error } = await supabase.from('household_members').select('household_id').eq('user_id', userId).maybeSingle()
     if (error) throw error
+    setLoadError(null)
     if (!mine) {
       setHousehold(null)
       setMembers([])
       setLoadedFor(userId)
       return
     }
-    const [{ data: h }, { data: ms }] = await Promise.all([
+    const [{ data: h, error: hErr }, { data: ms, error: mErr }] = await Promise.all([
       supabase.from('households').select('id, name').eq('id', mine.household_id).single(),
       supabase.from('household_members').select('*').eq('household_id', mine.household_id).order('joined_at'),
     ])
+    if (hErr) throw hErr
+    if (mErr) throw mErr
     setHousehold(h as Household)
     setMembers((ms ?? []) as Member[])
     setLoadedFor(userId)
@@ -46,10 +51,7 @@ export function useSession() {
     if (!userId) return
     // Daten aus Supabase laden: asynchron, der Linter erkennt das hier nicht
     // oxlint-disable-next-line react/set-state-in-effect
-    load().catch(() => {
-      setHousehold(null)
-      setLoadedFor(userId)
-    })
+    load().catch((e) => setLoadError(niceError(e)))
   }, [userId, load])
 
   // Live-Sync: Änderungen an Mitgliedern (Name, Farbe, Akzent, Beitritt) sofort übernehmen
@@ -70,6 +72,7 @@ export function useSession() {
   let state: SessionState
   if (session === undefined) state = { status: 'loading' }
   else if (session === null) state = { status: 'signed-out' }
+  else if (loadError) state = { status: 'error', message: loadError }
   else if (household === undefined || loadedFor !== session.user.id) state = { status: 'loading' }
   else if (household === null) state = { status: 'no-family', session }
   else {
@@ -77,5 +80,10 @@ export function useSession() {
     state = me ? { status: 'ready', session, household, members, me } : { status: 'loading' }
   }
 
-  return { state, reload: load, setMembers }
+  const reload = useCallback(() => {
+    setLoadError(null)
+    return load().catch((e) => setLoadError(niceError(e)))
+  }, [load])
+
+  return { state, reload, setMembers }
 }

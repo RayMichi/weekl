@@ -47,6 +47,16 @@ export default function App() {
     )
   }
   if (state.status === 'loading') return <div className="auth"><p className="muted">Lade …</p></div>
+  if (state.status === 'error')
+    return (
+      <div className="auth">
+        <h1 className="title-l">Da hakt was</h1>
+        <p className="muted small">Deine Daten konnten nicht geladen werden:</p>
+        <p className="error">{state.message}</p>
+        <button type="button" className="btn btn-primary" onClick={() => reload()}>Erneut versuchen</button>
+        <button type="button" className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>Abmelden</button>
+      </div>
+    )
   if (state.status === 'signed-out') return <Login />
   if (state.status === 'no-family') return <Onboarding onDone={() => reload()} />
 

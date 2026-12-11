@@ -18,7 +18,8 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         ? await supabase.rpc('create_household', { p_name: family, p_display_name: name })
         : await supabase.rpc('join_household', { p_code: code, p_display_name: name })
     setBusy(false)
-    if (error) setError(niceError(error))
+    if (error && /schon in einer Familie/.test(error.message)) onDone()
+    else if (error) setError(niceError(error))
     else onDone()
   }
 
