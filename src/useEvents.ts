@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { PERSON_COLORS, type CalEvent, type Person } from './events'
 
-export type EventDraft = Omit<CalEvent, 'id' | 'household_id'> & { id?: string }
+export type EventDraft = Omit<CalEvent, 'id' | 'household_id' | 'exceptions'> & { id?: string }
 
 /** Termine und Personen der Familie, live synchronisiert. */
 export function useEvents(householdId: string) {
@@ -68,6 +68,30 @@ export function useEvents(householdId: string) {
     [householdId, load],
   )
 
+  /** Ein einzelnes Vorkommen einer Serie auslassen. */
+  const skip = useCallback(
+    async (id: string, day: string) => {
+      const e = events?.find((x) => x.id === id)
+      if (!e) return
+      const { error } = await supabase
+        .from('events')
+        .update({ exceptions: [...new Set([...(e.exceptions ?? []), day])], updated_at: new Date().toISOString() })
+        .eq('id', id)
+      if (error) throw error
+      await load()
+    },
+    [events, load],
+  )
+
+  /** Nur dieses Vorkommen ändern: aus der Serie nehmen und als Einzeltermin speichern. */
+  const saveOccurrence = useCallback(
+    async (seriesId: string, day: string, d: EventDraft) => {
+      await skip(seriesId, day)
+      await save({ ...d, id: undefined, repeat: 'none', repeat_until: null })
+    },
+    [skip, save],
+  )
+
   const remove = useCallback(
     async (id: string) => {
       const { error } = await supabase.from('events').delete().eq('id', id)
@@ -114,7 +138,7 @@ export function useEvents(householdId: string) {
     [events, load],
   )
 
-  return { events, people, error, save, remove, addPerson, updatePerson, removePerson }
+  return { events, people, error, save, remove, skip, saveOccurrence, addPerson, updatePerson, removePerson }
 }
 
 export type EventsData = ReturnType<typeof useEvents>

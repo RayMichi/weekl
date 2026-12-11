@@ -70,3 +70,6 @@ end $$;
 
 do $$ begin alter publication supabase_realtime add table public.family_people; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table public.events; exception when duplicate_object then null; end $$;
+
+-- Einzelne Termine einer Serie auslassen (gelöscht oder separat geändert)
+alter table public.events add column if not exists exceptions date[] not null default '{}';

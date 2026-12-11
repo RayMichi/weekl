@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { MONTHS, WEEKDAYS, dayKey, fromKey } from '../dates'
-import { REPEATS, hhmm, type Repeat } from '../events'
+import { MONTHS, WEEKDAYS, addDays, dayKey, daysBetween, fromKey } from '../dates'
+import { REPEATS, hhmm, occurrenceStart, type CalEvent, type Repeat } from '../events'
 import { back } from '../route'
 import { niceError } from '../supabase'
 import type { EventDraft, EventsData } from '../useEvents'
@@ -22,8 +22,17 @@ export function Termin({ ev, myId, id, day }: Props) {
       </>
     )
 
+  // Bei Serien: das angetippte Vorkommen bearbeiten
+  const occ = existing && existing.repeat !== 'none' ? (day ? occurrenceStart(existing, fromKey(day)) : null) ?? existing.day : existing?.day
+  const shiftTo = (k: string | null) => (k && existing && occ ? dayKey(addDays(fromKey(k), daysBetween(fromKey(existing.day), fromKey(occ)))) : k)
   const initial: EventDraft = existing
-    ? { ...existing, start_time: hhmm(existing.start_time) || null, end_time: hhmm(existing.end_time) || null }
+    ? {
+        ...existing,
+        day: occ ?? existing.day,
+        end_day: shiftTo(existing.end_day),
+        start_time: hhmm(existing.start_time) || null,
+        end_time: hhmm(existing.end_time) || null,
+      }
     : {
         title: '',
         day: day ?? dayKey(today),
@@ -35,7 +44,7 @@ export function Termin({ ev, myId, id, day }: Props) {
         repeat_until: null,
         note: null,
       }
-  return <Form key={id ?? 'neu'} ev={ev} initial={initial} fallback={fallback} />
+  return <Form key={id ?? 'neu'} ev={ev} initial={initial} series={existing && existing.repeat !== 'none' ? existing : undefined} fallback={fallback} />
 }
 
 function Header({ title, fallback }: { title: string; fallback: string }) {
@@ -49,7 +58,10 @@ function Header({ title, fallback }: { title: string; fallback: string }) {
   )
 }
 
-function Form({ ev, initial, fallback }: { ev: EventsData; initial: EventDraft; fallback: string }) {
+type Ask = { kind: 'save' | 'delete' } | null
+
+function Form({ ev, initial, series, fallback }: { ev: EventsData; initial: EventDraft; series?: CalEvent; fallback: string }) {
+  const [ask, setAsk] = useState<Ask>(null)
   const [d, setD] = useState<EventDraft>(initial)
   const [allDay, setAllDay] = useState(!!initial.id && !initial.start_time)
   const [busy, setBusy] = useState(false)
@@ -62,28 +74,39 @@ function Form({ ev, initial, fallback }: { ev: EventsData; initial: EventDraft; 
     if (!d.title.trim()) return setError('Bitte gib einen Titel ein.')
     if (!allDay && !d.start_time) return setError('Bitte gib eine Uhrzeit an oder stell auf ganztägig.')
     if (!allDay && d.end_time && d.start_time && d.end_time < d.start_time) return setError('Das Ende liegt vor dem Beginn.')
+    if (series) return setAsk({ kind: 'save' })
+    run(() => ev.save(clean()))
+  }
+  const clean = (): EventDraft => (allDay ? { ...d, start_time: null, end_time: null } : { ...d, end_day: null })
+
+  async function run(fn: () => Promise<void>) {
+    setAsk(null)
     setBusy(true)
     setError('')
     try {
-      await ev.save(allDay ? { ...d, start_time: null, end_time: null } : { ...d, end_day: null })
+      await fn()
       back(fallback)
     } catch (err) {
       setError(niceError(err))
       setBusy(false)
     }
   }
-  async function remove() {
+
+  /** Ganze Serie speichern: Datumsänderung am Vorkommen auf den Serienstart übertragen. */
+  function saveSeries() {
+    if (!series) return
+    const c = clean()
+    const shift = daysBetween(fromKey(initial.day), fromKey(c.day))
+    const start = dayKey(addDays(fromKey(series.day), shift))
+    const end = c.end_day ? dayKey(addDays(fromKey(start), daysBetween(fromKey(c.day), fromKey(c.end_day)))) : null
+    run(() => ev.save({ ...c, day: start, end_day: end }))
+  }
+
+  function remove() {
     if (!d.id) return
-    const series = d.repeat !== 'none' ? ' Das löscht alle Wiederholungen.' : ''
-    if (!window.confirm(`„${d.title}“ löschen?${series}`)) return
-    setBusy(true)
-    try {
-      await ev.remove(d.id)
-      back(fallback)
-    } catch (err) {
-      setError(niceError(err))
-      setBusy(false)
-    }
+    if (series) return setAsk({ kind: 'delete' })
+    if (!window.confirm(`„${d.title}“ löschen?`)) return
+    run(() => ev.remove(d.id!))
   }
 
   return (
@@ -177,6 +200,26 @@ function Form({ ev, initial, fallback }: { ev: EventsData; initial: EventDraft; 
       {error && <p className="error" role="alert">{error}</p>}
       <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Speichere …' : 'Speichern'}</button>
       {d.id && <button type="button" className="btn btn-ghost danger" onClick={remove} disabled={busy}>Termin löschen</button>}
+
+      {ask && series && (
+        <div className="sheet-backdrop" onClick={() => setAsk(null)}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="ask-title" onClick={(e) => e.stopPropagation()}>
+            <h2 id="ask-title" className="title-s">{ask.kind === 'save' ? 'Änderung speichern für …' : `„${d.title}“ löschen`}</h2>
+            <p className="muted small">Das ist ein Serientermin.</p>
+            <button
+              type="button"
+              className="btn btn-soft"
+              onClick={() => run(() => (ask.kind === 'save' ? ev.saveOccurrence(series.id, initial.day, clean()) : ev.skip(series.id, initial.day)))}
+            >
+              Nur diesen Termin ({fromKey(initial.day).getDate()}. {MONTHS[fromKey(initial.day).getMonth()]})
+            </button>
+            <button type="button" className={`btn ${ask.kind === 'delete' ? 'btn-danger' : 'btn-primary'}`} onClick={() => (ask.kind === 'save' ? saveSeries() : run(() => ev.remove(series.id)))}>
+              Alle Termine der Serie
+            </button>
+            <button type="button" className="btn btn-ghost" onClick={() => setAsk(null)}>Abbrechen</button>
+          </div>
+        </div>
+      )}
     </form>
   )
 }

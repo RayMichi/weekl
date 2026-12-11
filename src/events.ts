@@ -14,6 +14,7 @@ export type CalEvent = {
   repeat: Repeat
   repeat_until: string | null
   note: string | null
+  exceptions: string[]
 }
 
 export const REPEATS: { id: Repeat; label: string }[] = [
@@ -29,6 +30,7 @@ function startsOn(e: CalEvent, start: Date): boolean {
   const diff = daysBetween(first, start)
   if (diff < 0) return false
   if (e.repeat_until && dayKey(start) > e.repeat_until) return false
+  if (e.exceptions?.includes(dayKey(start))) return false
   switch (e.repeat) {
     case 'none':
       return diff === 0
@@ -41,13 +43,20 @@ function startsOn(e: CalEvent, start: Date): boolean {
   }
 }
 
+const spanDays = (e: CalEvent) => (e.end_day ? Math.min(daysBetween(fromKey(e.day), fromKey(e.end_day)), 62) : 0)
+
+/** Beginn des Vorkommens, das `date` abdeckt (bei Serien und mehrtägigen Terminen), sonst null. */
+export function occurrenceStart(e: CalEvent, date: Date): string | null {
+  for (let k = 0; k <= spanDays(e); k++) {
+    const s = addDays(date, -k)
+    if (startsOn(e, s)) return dayKey(s)
+  }
+  return null
+}
+
 /** Alle Termine, die an `date` stattfinden (inkl. Wiederholungen und mehrtägiger). */
 export function eventsOn(events: CalEvent[], date: Date): CalEvent[] {
-  const out = events.filter((e) => {
-    const len = e.end_day ? Math.min(daysBetween(fromKey(e.day), fromKey(e.end_day)), 62) : 0
-    for (let k = 0; k <= len; k++) if (startsOn(e, addDays(date, -k))) return true
-    return false
-  })
+  const out = events.filter((e) => occurrenceStart(e, date) !== null)
   return out.sort((a, b) => (a.start_time ?? '').localeCompare(b.start_time ?? '') || a.title.localeCompare(b.title))
 }
 
