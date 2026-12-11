@@ -29,13 +29,14 @@ export function Waehlen({ data, household, day }: { data: FamilyData; household:
     : []
 
   async function pick(id: string | null) {
-    await data.setDinner(day, id)
-    go(`/woche/${day}`)
+    if (await data.setDinner(day, id)) go(`/woche/${day}`)
   }
 
   return (
     <>
       <BackHeader href={`#/woche/${day}`} title="Gericht wählen" sub={`${WEEKDAYS[date.getDay()]}, ${date.getDate()}. ${MONTHS[date.getMonth()]}`} />
+
+      {data.error && <p className="error small" role="alert">Speichern hat nicht geklappt: {data.error}</p>}
 
       <div className="search">
         <SearchIcon />

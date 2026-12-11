@@ -42,8 +42,8 @@ export function RezeptEditor({ data, household, id, day }: { data: FamilyData; h
     try {
       const newId = await data.saveRecipe(draft)
       if (day) {
-        await data.setDinner(day, newId)
-        go(`/woche/${day}`)
+        const ok = await data.setDinner(day, newId)
+        go(ok ? `/woche/${day}` : `/rezept/${newId}`)
       } else go(`/rezept/${newId}`)
     } catch (err) {
       setError(niceError(err))

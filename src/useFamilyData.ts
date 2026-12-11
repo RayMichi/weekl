@@ -65,7 +65,9 @@ export function useFamilyData(householdId: string) {
       if (res.error) {
         setError(res.error.message)
         load()
+        return false
       }
+      return true
     },
     [householdId, load],
   )
