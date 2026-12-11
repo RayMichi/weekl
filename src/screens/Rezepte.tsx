@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BackHeader } from '../components/RecipeBits'
 import { recipeMeta } from '../recipeMeta'
-import { HeartIcon, PlusIcon, SearchIcon } from '../components/Icons'
+import { HeartIcon, LinkIcon, PlusIcon, SearchIcon } from '../components/Icons'
 import { allowed } from '../suggest'
 import type { Household } from '../supabase'
 import type { FamilyData } from '../useFamilyData'
@@ -30,6 +30,7 @@ export function Rezepte({ data, household }: { data: FamilyData; household: Hous
           <HeartIcon size={14} filled={onlyFavs} /> Nur Favoriten
         </button>
         <a className="toggle-chip" href="#/rezept/neu"><PlusIcon size={14} /> Neu</a>
+        <a className="toggle-chip" href="#/rezept/import"><LinkIcon size={14} /> Per Link</a>
       </div>
       <div className="card list">
         {data.recipes === null && <p className="muted small" style={{ padding: 12 }}>Lade …</p>}

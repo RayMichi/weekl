@@ -62,3 +62,6 @@ export const TrashIcon = ({ size = 18, strokeWidth = 1.8 }: P) => (
 export const BookIcon = ({ size = 18, strokeWidth = 1.8 }: P) => (
   <svg {...base(size, strokeWidth)}><path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h10.5" /></svg>
 )
+export const LinkIcon = ({ size = 20, strokeWidth = 2 }: P) => (
+  <svg {...base(size, strokeWidth)}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></svg>
+)

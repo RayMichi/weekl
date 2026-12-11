@@ -5,13 +5,25 @@ import { CATEGORIES, TAGS, type Ingredient } from '../types'
 import { niceError, type Household } from '../supabase'
 import type { FamilyData, RecipeDraft } from '../useFamilyData'
 import { go } from '../route'
+import { clearImport, readImport } from '../importDraft'
+
+const hostOf = (u: string | null) => {
+  try {
+    return u ? new URL(u).hostname.replace(/^www\./, '') : 'der Seite'
+  } catch {
+    return 'der Seite'
+  }
+}
 
 const empty = (position: number, bio = true): Ingredient => ({ position, name: '', amount: null, unit: '', category: 'Obst & Gemüse', is_bio: bio })
 
-export function RezeptEditor({ data, household, id, day }: { data: FamilyData; household: Household; id: string | null; day?: string }) {
+export function RezeptEditor({ data, household, id, day, imported }: { data: FamilyData; household: Household; id: string | null; day?: string; imported?: boolean }) {
   const existing = id ? data.recipes?.find((r) => r.id === id) : undefined
+  const [fromLink] = useState(() => (imported && !id ? readImport() : null))
   const [draft, setDraft] = useState<RecipeDraft>(() =>
-    existing
+    fromLink
+      ? fromLink.d
+      : existing
       ? { ...existing, recipe_ingredients: existing.recipe_ingredients.map((i) => ({ ...i })) }
       : {
           name: '',
@@ -41,6 +53,7 @@ export function RezeptEditor({ data, household, id, day }: { data: FamilyData; h
     setError('')
     try {
       const newId = await data.saveRecipe(draft)
+      clearImport()
       if (day) {
         const ok = await data.setDinner(day, newId)
         go(ok ? `/woche/${day}` : `/rezept/${newId}`)
@@ -63,7 +76,15 @@ export function RezeptEditor({ data, household, id, day }: { data: FamilyData; h
 
   return (
     <form className="stack-10" onSubmit={submit}>
-      <BackHeader href={id ? `#/rezept/${id}` : day ? `#/waehlen/${day}` : '#/rezepte'} title={id ? 'Rezept bearbeiten' : 'Neues Rezept'} />
+      <BackHeader href={id ? `#/rezept/${id}` : day ? `#/waehlen/${day}` : '#/rezepte'} title={id ? 'Rezept bearbeiten' : fromLink ? 'Import prüfen' : 'Neues Rezept'} />
+      {fromLink && (
+        <div className="card swap-card stack-8">
+          <p className="small"><span className="strong">Von {hostOf(draft.source_url)} übernommen.</span> Schau kurz über Zutaten und Kategorien, dann speichern.</p>
+          {fromLink.meat.length > 0 && (
+            <p className="small error">Achtung, nicht vegetarisch: {fromLink.meat.slice(0, 3).join(', ')}{household.vegetarian ? '. Bei euch wird das Rezept deshalb ausgeblendet, außer du tauschst die Zutat und setzt „vegetarisch“.' : '.'}</p>
+          )}
+        </div>
+      )}
 
       <section className="card stack-10">
         <label htmlFor="rn" className="strong">Name</label>

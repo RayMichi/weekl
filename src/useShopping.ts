@@ -16,12 +16,12 @@ export type ShoppingItem = {
 }
 
 const GUESS: [RegExp, string][] = [
-  [/apfel|banane|birne|beere|zitrone|limette|orange|tomate|gurke|salat|zwiebel|knoblauch|kartoffel|karotte|möhre|paprika|zucchini|brokkoli|spinat|kräuter|petersilie|basilikum|pilz|champignon|avocado|lauch|kohl|kürbis|ingwer|obst|gemüse/i, 'Obst & Gemüse'],
-  [/milch|joghurt|quark|käse|butter|sahne|ei(er)?\b|tofu|feta|mozzarella|schmand|hummus/i, 'Kühlregal'],
-  [/brot|brötchen|semmel|toast|knäcke/i, 'Brot & Backwaren'],
-  [/tk|tiefkühl|gefror/i, 'Tiefkühl'],
-  [/salz|pfeffer|gewürz|curry|paprikapulver|zimt|oregano|kreuzkümmel/i, 'Gewürze'],
-  [/nudel|reis|mehl|linsen|bohnen|kichererbsen|haferflocken|öl|essig|dose|glas|passiert|zucker|honig|nüsse|müsli|tee|kaffee/i, 'Vorrat'],
+  [/tk[- ]|tiefkühl|gefror/i, 'Tiefkühl'],
+  [/salz|pfeffer|gewürz|curry|paprikapulver|edelsüß|rosenscharf|zimt|oregano|thymian getrocknet|kreuzkümmel|kurkuma|muskat|chiliflocken|garam masala|lorbeer/i, 'Gewürze'],
+  [/nudel|spaghetti|penne|pasta|lasagne|tagliatelle|fusilli|reis|risotto|couscous|bulgur|quinoa|polenta|grieß|mehl|stärke|backpulver|hefe|linsen|bohnen|kichererbsen|haferflocken|öl\b|olivenöl|essig|dose|glas|passiert|tomatenmark|kokosmilch|brühe|fond|sojasauce|senf|zucker|honig|sirup|nüsse|nuss|mandeln|samen|kerne|müsli|tee|kaffee|kakao|schokolade/i, 'Vorrat'],
+  [/apfel|banane|birne|beere|zitrone|limette|orange|tomate|gurke|salat|zwiebel|schalotte|knoblauch|kartoffel|süßkartoffel|karotte|möhre|paprika|zucchini|aubergine|brokkoli|blumenkohl|spinat|mangold|kräuter|petersilie|basilikum|koriander|schnittlauch|dill|minze|rosmarin|thymian|pilz|champignon|avocado|lauch|porree|sellerie|kohl|kürbis|ingwer|chili|rote bete|fenchel|spargel|erbsen|mais|obst|gemüse/i, 'Obst & Gemüse'],
+  [/milch|joghurt|quark|käse|parmesan|butter|sahne|crème|creme fraîche|ei(er)?\b|tofu|tempeh|feta|mozzarella|ricotta|schmand|hummus|frischkäse/i, 'Kühlregal'],
+  [/brot|brötchen|semmel|toast|knäcke|tortilla|wraps?\b|pita|blätterteig|pizzateig/i, 'Brot & Backwaren'],
 ]
 export function guessCategory(name: string): string {
   return GUESS.find(([re]) => re.test(name))?.[1] ?? 'Sonstiges'

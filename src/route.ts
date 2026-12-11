@@ -10,7 +10,8 @@ export type Route =
   | { name: 'waehlen'; day: string }
   | { name: 'rezepte' }
   | { name: 'rezept'; id: string }
-  | { name: 'rezept-bearbeiten'; id: string | null; day?: string }
+  | { name: 'rezept-bearbeiten'; id: string | null; day?: string; imported?: boolean }
+  | { name: 'rezept-import'; day?: string }
 
 export function parse(hash: string): Route {
   const [path, query] = hash.replace(/^#\/?/, '').split('?')
@@ -36,7 +37,8 @@ export function parse(hash: string): Route {
     case 'vorrat':
       return { name: 'vorrat' }
     case 'rezept':
-      if (parts[1] === 'neu') return { name: 'rezept-bearbeiten', id: null, day: q.get('tag') ?? undefined }
+      if (parts[1] === 'neu') return { name: 'rezept-bearbeiten', id: null, day: q.get('tag') ?? undefined, imported: q.get('import') === '1' }
+      if (parts[1] === 'import') return { name: 'rezept-import', day: q.get('tag') ?? undefined }
       if (parts[1] && parts[2] === 'bearbeiten') return { name: 'rezept-bearbeiten', id: parts[1] }
       if (parts[1]) return { name: 'rezept', id: parts[1] }
   }
@@ -44,7 +46,7 @@ export function parse(hash: string): Route {
 }
 
 export function tabOf(r: Route): Tab {
-  if (r.name === 'waehlen' || r.name === 'rezepte' || r.name === 'rezept' || r.name === 'rezept-bearbeiten') return 'woche'
+  if (r.name === 'waehlen' || r.name === 'rezepte' || r.name === 'rezept' || r.name === 'rezept-bearbeiten' || r.name === 'rezept-import') return 'woche'
   if (r.name === 'vorrat') return 'einkauf'
   if (r.name === 'termin') return 'kalender'
   return r.name

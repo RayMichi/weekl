@@ -12,6 +12,7 @@ import { Waehlen } from './screens/Waehlen'
 import { Rezepte } from './screens/Rezepte'
 import { RezeptDetail } from './screens/RezeptDetail'
 import { RezeptEditor } from './screens/RezeptEditor'
+import { RezeptImport } from './screens/RezeptImport'
 import { useSession } from './useSession'
 import { Heute } from './screens/Heute'
 import { Kalender } from './screens/Kalender'
@@ -122,7 +123,8 @@ function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<Retur
         {route.name === 'rezepte' && <Rezepte data={data} household={household} />}
         {route.name === 'rezept' && <RezeptDetail data={data} id={route.id} />}
         {route.name === 'rezept-bearbeiten' && route.id && !data.recipes && <p className="muted">Lade …</p>}
-        {route.name === 'rezept-bearbeiten' && (!route.id || data.recipes) && <RezeptEditor key={route.id ?? 'neu'} data={data} household={household} id={route.id} day={route.day} />}
+        {route.name === 'rezept-bearbeiten' && (!route.id || data.recipes) && <RezeptEditor key={route.id ?? (route.imported ? 'import' : 'neu')} data={data} household={household} id={route.id} day={route.day} imported={route.imported} />}
+        {route.name === 'rezept-import' && <RezeptImport household={household} day={route.day} />}
         {route.name === 'einkauf' && <Einkauf shop={shop} household={household} />}
         {route.name === 'vorrat' && <Vorrat shop={shop} />}
         {route.name === 'einstellungen' && (

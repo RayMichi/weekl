@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { BackHeader } from '../components/RecipeBits'
 import { recipeMeta } from '../recipeMeta'
-import { HeartIcon, PlusIcon, SearchIcon, SparkleIcon } from '../components/Icons'
+import { HeartIcon, LinkIcon, PlusIcon, SearchIcon, SparkleIcon } from '../components/Icons'
 import { MONTHS, WEEKDAYS, daysBetween, fromKey, weeksAgoText } from '../dates'
 import { allowed, lastEaten, suggestions } from '../suggest'
 import type { Household } from '../supabase'
@@ -57,6 +57,7 @@ export function Waehlen({ data, household, day }: { data: FamilyData; household:
             </div>
           ))}
           <a className="btn btn-dashed" href={`#/rezept/neu?tag=${day}`}><PlusIcon size={18} /> Neues Rezept anlegen</a>
+          <a className="btn btn-dashed" href={`#/rezept/import?tag=${day}`}><LinkIcon size={18} /> Rezept per Link importieren</a>
         </section>
       ) : (
         <>
@@ -110,6 +111,7 @@ export function Waehlen({ data, household, day }: { data: FamilyData; household:
           <div className="stack-8">
             <a className="btn btn-soft" href="#/rezepte">Alle Rezepte ansehen</a>
             <a className="btn btn-dashed" href={`#/rezept/neu?tag=${day}`}><PlusIcon size={18} /> Neues Rezept anlegen</a>
+            <a className="btn btn-dashed" href={`#/rezept/import?tag=${day}`}><LinkIcon size={18} /> Rezept per Link importieren</a>
             {current && <button type="button" className="btn btn-ghost" onClick={() => pick(null)}>Gericht für diesen Tag entfernen</button>}
           </div>
         </>

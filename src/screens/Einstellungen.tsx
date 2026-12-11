@@ -261,13 +261,12 @@ export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, h
 
       <section className="card settings" aria-labelledby="later">
         <h2 id="later" className="section-label">KOMMT NOCH</h2>
-        <div className="settings-row"><span>Rezept-Import per Link</span><span className="muted small">Phase 5</span></div>
         <div className="settings-row"><span>KI-Hilfe</span><span className="muted small">Phase 6</span></div>
         <div className="settings-row"><span>Neues App-Icon und Erinnerungen</span><span className="muted small">Feinschliff</span></div>
       </section>
 
       <button type="button" className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>Abmelden</button>
-      <p className="muted small center">Weekl · Version 0.7</p>
+      <p className="muted small center">Weekl · Version 0.8</p>
     </>
   )
 }
