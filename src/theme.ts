@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react'
-
 export const ACCENTS = [
   { id: 'blau', name: 'Apple-Blau', hex: '#0066CC' },
   { id: 'gruen', name: 'Grün', hex: '#2E6B4E' },
@@ -12,20 +10,17 @@ export type AccentId = (typeof ACCENTS)[number]['id']
 
 const KEY = 'weekl.accent'
 
-function applyAccent(id: AccentId) {
-  const accent = ACCENTS.find((a) => a.id === id) ?? ACCENTS[0]
-  document.documentElement.style.setProperty('--accent', accent.hex)
+export function toAccentId(v: string | null | undefined): AccentId {
+  return ACCENTS.some((a) => a.id === v) ? (v as AccentId) : 'blau'
 }
 
-/** Akzentfarbe: vorerst auf dem Gerät gespeichert, ab Phase 2 im Familienkonto. */
-export function useAccent() {
-  const [accent, setAccent] = useState<AccentId>(() => {
-    const saved = localStorage.getItem(KEY) as AccentId | null
-    return saved && ACCENTS.some((a) => a.id === saved) ? saved : 'blau'
-  })
-  useEffect(() => {
-    applyAccent(accent)
-    localStorage.setItem(KEY, accent)
-  }, [accent])
-  return [accent, setAccent] as const
+/** Setzt die Farbe sofort und merkt sie sich auf dem Gerät (für den nächsten Start vor dem Laden). */
+export function applyAccent(id: AccentId) {
+  const accent = ACCENTS.find((a) => a.id === id) ?? ACCENTS[0]
+  document.documentElement.style.setProperty('--accent', accent.hex)
+  localStorage.setItem(KEY, id)
+}
+
+export function cachedAccent(): AccentId {
+  return toAccentId(localStorage.getItem(KEY))
 }

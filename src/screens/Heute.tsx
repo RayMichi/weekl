@@ -1,14 +1,14 @@
 import { useToday } from '../useToday'
 import { MONTHS, WEEKDAYS, addDays, greeting, isoWeek } from '../dates'
 
-export function Heute() {
+export function Heute({ name }: { name: string }) {
   const now = useToday()
   const tomorrow = addDays(now, 1)
   return (
     <>
       <header className="screen-header today-header">
         <div>
-          <p className="eyebrow accent-text">{greeting(now)}</p>
+          <p className="eyebrow accent-text">{greeting(now)}, {name}</p>
           <h1 className="title-xl">{WEEKDAYS[now.getDay()]}</h1>
           <p className="muted">
             {now.getDate()}. {MONTHS[now.getMonth()]} {now.getFullYear()} · KW {isoWeek(now)}

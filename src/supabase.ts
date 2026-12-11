@@ -1,0 +1,30 @@
+import { createClient } from '@supabase/supabase-js'
+
+// Beides ist öffentlich (landet ohnehin im App-Code). Geheime Schlüssel gehören NIE hier hinein.
+const URL = import.meta.env.VITE_SUPABASE_URL ?? 'https://nkglauolmhbzkuyssker.supabase.co'
+const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? ''
+
+export const isConfigured = KEY.length > 0
+
+export const supabase = createClient(URL, KEY || 'missing-key', {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+})
+
+export type Member = {
+  household_id: string
+  user_id: string
+  display_name: string
+  color: string
+  accent: string
+  role: 'owner' | 'member'
+}
+
+export type Household = { id: string; name: string }
+
+/** Fehlermeldungen aus der Datenbank etwas freundlicher machen. */
+export function niceError(e: unknown): string {
+  const msg = e instanceof Error ? e.message : typeof e === 'object' && e && 'message' in e ? String((e as { message: unknown }).message) : String(e)
+  if (/Token has expired|invalid/i.test(msg)) return 'Der Code ist falsch oder abgelaufen.'
+  if (/rate limit/i.test(msg)) return 'Zu viele Versuche. Bitte warte kurz.'
+  return msg
+}
