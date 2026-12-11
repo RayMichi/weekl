@@ -110,7 +110,7 @@ function Main({ state, setMembers, setHousehold }: { state: Ready } & Pick<Retur
     <div className="app">
       <main className="screen">
         {data.error && <p className="error small" role="alert">Sync-Problem: {data.error}</p>}
-        {route.name === 'heute' && <Heute name={me.display_name} data={data} openItems={shop.items?.filter((i) => !i.done).length ?? null} />}
+        {route.name === 'heute' && <Heute name={me.display_name} data={data} household={household} openItems={shop.items?.filter((i) => !i.done).length ?? null} />}
         {route.name === 'kalender' && <Kalender data={data} />}
         {route.name === 'woche' && <Woche data={data} day={route.day} />}
         {route.name === 'waehlen' && <Waehlen data={data} household={household} day={route.day} />}

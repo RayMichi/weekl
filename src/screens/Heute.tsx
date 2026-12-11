@@ -2,8 +2,55 @@ import { useToday } from '../useToday'
 import { MONTHS, WEEKDAYS, addDays, dayKey, greeting, isoWeek } from '../dates'
 import { recipeMeta } from '../recipeMeta'
 import type { FamilyData } from '../useFamilyData'
+import type { Household } from '../supabase'
+import { describe, useWeather } from '../weather'
 
-export function Heute({ name, data, openItems }: { name: string; data: FamilyData; openItems: number | null }) {
+function WeatherCard({ household }: { household: Household }) {
+  const place =
+    household.weather_lat != null && household.weather_lon != null
+      ? { name: household.weather_place ?? '', lat: household.weather_lat, lon: household.weather_lon }
+      : null
+  const { weather, error } = useWeather(place)
+  if (!place) {
+    return (
+      <a className="card weather-card" href="#/einstellungen">
+        <span className="weather-icon" aria-hidden="true">🌤️</span>
+        <span className="stack-2">
+          <span className="strong">Wetter anzeigen</span>
+          <span className="muted small">Ort in den Einstellungen festlegen →</span>
+        </span>
+      </a>
+    )
+  }
+  const short = place.name.split(',')[0]
+  if (!weather) {
+    return (
+      <section className="card weather-card" aria-label="Wetter">
+        <span className="weather-icon" aria-hidden="true">🌡️</span>
+        <span className="muted small">{error ?? `Wetter für ${short} lädt …`}</span>
+      </section>
+    )
+  }
+  const now = describe(weather.code, weather.isDay)
+  const tm = weather.tomorrow ? describe(weather.tomorrow.code) : null
+  const r = (n: number) => Math.round(n)
+  return (
+    <section className="card weather-card" aria-label={`Wetter in ${short}`}>
+      <span className="weather-icon" aria-hidden="true">{now.icon}</span>
+      <span className="stack-2" style={{ flex: 1, minWidth: 0 }}>
+        <span className="weather-temp">{r(weather.temp)}°</span>
+        <span className="muted small">{now.text} · {short}</span>
+      </span>
+      <span className="stack-2 weather-side">
+        <span className="small strong">↑{r(weather.max)}° ↓{r(weather.min)}°</span>
+        {weather.rain != null && <span className="muted tiny">Regen {weather.rain}%</span>}
+        {tm && weather.tomorrow && <span className="muted tiny">Morgen {tm.icon} {r(weather.tomorrow.max)}°</span>}
+      </span>
+    </section>
+  )
+}
+
+export function Heute({ name, data, household, openItems }: { name: string; data: FamilyData; household: Household; openItems: number | null }) {
   const now = useToday()
   const tomorrow = addDays(now, 1)
   const find = (d: Date) => {
@@ -27,6 +74,8 @@ export function Heute({ name, data, openItems }: { name: string; data: FamilyDat
           <strong>{now.getDate()}</strong>
         </div>
       </header>
+
+      <WeatherCard household={household} />
 
       <section className="hero-card" aria-label="Abendessen heute">
         <p className="hero-label">HEUTE ABEND</p>

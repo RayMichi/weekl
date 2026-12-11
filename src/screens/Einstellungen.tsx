@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 import { ACCENTS, type AccentId } from '../theme'
 import { niceError, supabase, type Household, type Member } from '../supabase'
 import { PlusIcon } from '../components/Icons'
+import { searchPlaces, type Place } from '../weather'
 
 type Theme = Member['theme']
 type DietKey = 'vegetarian' | 'prefer_bio' | 'no_wheat' | 'low_sugar'
@@ -12,6 +13,67 @@ const DIET: { key: DietKey; label: string; hint: string }[] = [
   { key: 'no_wheat', label: 'Kein Weizenmehl', hint: 'Weizen wird auf der Einkaufsliste durch Dinkel ersetzt' },
   { key: 'low_sugar', label: 'Wenig Zucker', hint: 'Ungesüßte Varianten auf der Einkaufsliste' },
 ]
+
+function WeatherPlace({ household, onHousehold }: { household: Household; onHousehold: (patch: Partial<Household>) => void }) {
+  const [q, setQ] = useState('')
+  const [results, setResults] = useState<Place[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  async function search(e: FormEvent) {
+    e.preventDefault()
+    if (q.trim().length < 2) return
+    setBusy(true)
+    setErr('')
+    try {
+      const r = await searchPlaces(q.trim())
+      setResults(r)
+      if (r.length === 0) setErr('Keinen Ort gefunden. Versuch es mit einer Stadt oder PLZ.')
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  function pick(p: Place) {
+    onHousehold({ weather_place: p.name, weather_lat: p.lat, weather_lon: p.lon })
+    setResults(null)
+    setQ('')
+  }
+
+  return (
+    <section className="card settings" aria-labelledby="weather">
+      <h2 id="weather" className="section-label">WETTER · FÜR DEN HEUTE-TAB</h2>
+      <div className="settings-row">
+        <span className="stack-2">
+          <span className="strong">Ort</span>
+          <span className="muted tiny">{household.weather_place ?? 'Noch kein Ort gewählt'}</span>
+        </span>
+        {household.weather_place && (
+          <button type="button" className="link small" onClick={() => onHousehold({ weather_place: null, weather_lat: null, weather_lon: null })}>
+            Entfernen
+          </button>
+        )}
+      </div>
+      <form className="add-row" onSubmit={search} style={{ marginTop: 8 }}>
+        <input className="input sm" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Stadt oder PLZ" aria-label="Ort suchen" enterKeyHint="search" />
+        <button type="submit" className="btn btn-primary" disabled={busy || q.trim().length < 2} style={{ height: 44 }}>
+          {busy ? '…' : 'Suchen'}
+        </button>
+      </form>
+      {err && <p className="error small" style={{ marginTop: 8 }}>{err}</p>}
+      {results && results.length > 0 && (
+        <div className="place-list">
+          {results.map((p) => (
+            <button key={`${p.lat},${p.lon}`} type="button" className="place-item" onClick={() => pick(p)}>
+              {p.name}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
 
 function Switch({ on, label, onChange }: { on: boolean; label: string; onChange: () => void }) {
   return (
@@ -112,6 +174,8 @@ export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, h
         <p className="muted small" style={{ marginTop: 8 }}>Automatisch folgt der Einstellung deines Geräts.</p>
       </section>
 
+      <WeatherPlace household={household} onHousehold={onHousehold} />
+
       <section className="card settings" aria-labelledby="diet">
         <h2 id="diet" className="section-label">ERNÄHRUNG · FÜR DIE GANZE FAMILIE</h2>
         {DIET.map((d) => (
@@ -152,7 +216,7 @@ export function Einstellungen({ theme, onTheme, onHousehold, accent, onAccent, h
       </section>
 
       <button type="button" className="btn btn-ghost" onClick={() => supabase.auth.signOut()}>Abmelden</button>
-      <p className="muted small center">Weekl · Version 0.4</p>
+      <p className="muted small center">Weekl · Version 0.4.1</p>
     </>
   )
 }

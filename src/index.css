@@ -274,3 +274,12 @@ h1, h2, p { margin: 0; }
 .swap { color: var(--warm); font-weight: 600; }
 .mini { min-height: 32px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; flex: 0 0 auto; }
 .mini.icon { width: 32px; padding: 0; display: flex; align-items: center; justify-content: center; }
+
+/* Wetter */
+.weather-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; text-decoration: none; }
+.weather-icon { font-size: 34px; line-height: 1; flex: 0 0 auto; }
+.weather-temp { font-size: 28px; font-weight: 800; line-height: 1; }
+.weather-side { align-items: flex-end; text-align: right; flex: 0 0 auto; }
+.place-list { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid var(--line); }
+.place-item { text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--line); padding: 12px 2px; font-size: 15px; color: var(--ink); }
+button.link { background: none; border: 0; color: var(--accent); padding: 0; }

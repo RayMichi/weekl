@@ -29,6 +29,9 @@ export type Household = {
   low_sugar: boolean
   default_servings: number
   shopping_days: number
+  weather_place?: string | null
+  weather_lat?: number | null
+  weather_lon?: number | null
 }
 
 /** Fehlermeldungen aus der Datenbank etwas freundlicher machen. */
